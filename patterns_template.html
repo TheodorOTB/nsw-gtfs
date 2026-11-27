@@ -174,7 +174,7 @@ let _cx=null;function textW(s,w){_cx=_cx||document.createElement('canvas').getCo
 const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 const diaDir=()=>flip?1:0;
 
-function diaLayout(L,S,BW,LH){
+function diaLayout(L,S,BW,LH,lw){
 const DX=DIA.DX,E=new Map(),nb=new Map();
 const addN=(a,b)=>{if(!nb.has(a))nb.set(a,new Set());nb.get(a).add(b);};
 S.forEach(s=>{for(let q=1;q<s.path.length;q++){const a=s.path[q-1],b=s.path[q];const k=ek(a,b);if(!E.has(k)){E.set(k,{t:0,c:0,pts:null});addN(a,b);addN(b,a);}const e=E.get(k);e.t+=s.n;e.c++;}});
@@ -183,7 +183,7 @@ const geo=i=>{const g=L.xy&&L.xy[i%1000];return g?[g[1]*0.92,g[0]]:[0,0];};
 let tr=null,bw=-1;S.forEach(s=>{const seen=new Set(),t=[];for(const x of s.path){if(seen.has(x))break;seen.add(x);t.push(x);}let w=0;for(let q=1;q<t.length;q++)w+=E.get(ek(t[q-1],t[q])).t;if(w>bw){bw=w;tr=t;}});
 const tv=[geo(tr[tr.length-1])[0]-geo(tr[0])[0],geo(tr[tr.length-1])[1]-geo(tr[0])[1]];
 const LV=BW+LH+30;
-const X={},Y={},LN={},lanes=new Map(),below=new Set();
+const X={},Y={},LN={},lanes=new Map(),below=new Set(),loopN=new Set();
 const lk=(s,k)=>k?s+':'+k:'0';
 const occ=(s,k,x0,x1)=>{const key=lk(s,k);if(!lanes.has(key))lanes.set(key,[]);lanes.get(key).push([Math.min(x0,x1),Math.max(x0,x1)]);};
 const free=(s,k,x0,x1)=>{const a=Math.min(x0,x1)-DX*.6,b=Math.max(x0,x1)+DX*.6;return!(lanes.get(lk(s,k))||[]).some(([p,q])=>p<b&&q>a);};
@@ -203,13 +203,18 @@ const right=!Object.keys(X).some(n=>sameLane(n,a)&&X[n]>X[a]+.5),left=!Object.ke
 const h=right?1:left?-1:1,nt=Math.ceil(m/2),R=BW/2+22,y=Y[a];
 if(!right&&!left)stretch(X[a]+.5,DX*(nt+1.6));
 const xe=X[a]+h*DX*(nt+.7);
-mid.forEach((n,i)=>{if(i<nt){X[n]=X[a]+h*DX*(i+1);Y[n]=y-R;}else{X[n]=X[a]+h*DX*(nt-(i-nt)-(m-nt<nt?.5:0));Y[n]=y+R;below.add(n);}LN[n]=[s0,k0];});
+mid.forEach((n,i)=>{loopN.add(n);if(i<nt){X[n]=X[a]+h*DX*(i+1);Y[n]=y-R;}else{X[n]=X[a]+h*DX*(nt-(i-nt)-(m-nt<nt?.5:0));Y[n]=y+R;below.add(n);}LN[n]=[s0,k0];});
 occ(s0,k0,X[a],xe);
 const c1={x:X[a]+h*DX*.45,y:y-R},c4={x:X[a]+h*DX*.45,y:y+R};
 E.get(ek(a,mid[0])).pts=[{n:a},c1,{n:mid[0]}];
 for(let q=1;q<m;q++){const u=mid[q-1],w=mid[q];E.get(ek(u,w)).pts=q===nt?[{n:u},{x:xe,y:y-R},{x:xe,y:y+R},{n:w}]:[{n:u},{n:w}];}
 E.get(ek(mid[m-1],a)).pts=[{n:mid[m-1]},c4,{n:a}];
 [ek(a,mid[0]),ek(mid[m-1],a)].concat(mid.slice(1).map((n,q)=>ek(mid[q],n))).forEach(k=>E.get(k).loop=1);}
+const LH2=new Map();const laneY=(s,k,x0,x1,mids,kk)=>{const half=kk*DIA.GAP/2;
+const inner=Object.keys(X).map(Number).filter(n=>k>1?LN[n][0]===s&&LN[n][1]===k-1:LN[n][1]===0);
+const base=k>1?Math.max(...inner.map(n=>Math.abs(Y[n]))):0,bh=k>1?Math.max(...inner.map(n=>LH2.get(LN[n][0]+':'+LN[n][1])||0)):BW/2;
+let h=0;if(s<0){const lo=Math.min(x0,x1)-130,hi=Math.max(x0,x1);inner.forEach(n=>{if(X[n]>=lo&&X[n]<=hi)h=Math.max(h,lw(n));});}else mids.forEach(n=>h=Math.max(h,lw(n)));
+LH2.set(s+':'+k,Math.max(LH2.get(s+':'+k)||0,half));return s*(base+bh+Math.max(h,20)+14+half);};
 const L72=LH*.72+14,span=k=>Math.max(0,k-1)*DIA.GAP;
 // vertical link between a lane and the next lane out; keeps station names clear of it
 function cols(p,h,s,k){for(let it=0;it<8;it++){const Xc=X[p]+h*(s<0&&h>0?L72:DX*.5),cmin=h>0?Xc:Xc-span(k),cmax=h>0?Xc+span(k):Xc;
@@ -229,7 +234,7 @@ let s=gs,k=lane(gs);if(!fixedS){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
 const A=cols(a,1,s,ka);let B=cols(b,-1,s,kb);
 const x0=A.cmax+tg(s,1),need=Math.max(0,m-1)*DX+(m?0:DX*.5);let x1=B.cmin-tg(s,-1);
 if(x1-x0<need){stretch(X[b],need-(x1-x0));B=cols(b,-1,s,kb);x1=B.cmin-tg(s,-1);}
-k=lane(s);const y=s*k*LV;
+k=lane(s);const y=laneY(s,k,X[a],X[b],mid,Math.max(ka,kb));
 mid.forEach((n,i)=>{X[n]=m===1?(x0+x1)/2:x0+(x1-x0)*i/(m-1);Y[n]=y;LN[n]=[s,k];});occ(s,k,X[a],X[b]);
 const ca={n:a,cx:{x:A.Xc},h:1,ly:y},cb={n:b,cx:{x:B.Xc},h:-1,ly:y};
 if(!m){const e=E.get(ek(a,b));e.pts=[{n:a},{n:b}];e.cn=[ca,cb];return;}
@@ -244,12 +249,12 @@ else{const kk=E.get(ek(p,mid[0])).c,gs=k0?s0:sideOf(p,mid);
 const ext=(s)=>{const Xc=X[p]+h*(s<0&&h>0?L72:DX*.5),f=h>0?Xc+span(kk)+tg(s,h):Xc-span(kk)-tg(s,h);return[Math.min(X[p],f+h*(m-1)*DX),Math.max(X[p],f+h*(m-1)*DX)];};
 const lane=s=>{const [u,v]=ext(s);let k=k0+1;while(!free(s,k,u,v))k++;return k;};
 let s=gs,k=lane(gs);if(!k0){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
-const C=cols(p,h,s,kk);k=lane(s);const y=s*k*LV,f=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);
+const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);const y=laneY(s,k,X[p],f0+h*(m-1)*DX,mid,kk),f=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
 const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y}];}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
 for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}
-return{X,Y,E,nb,below};}
+return{X,Y,E,nb,below,loopN};}
 
 function offsetPoly(P,off){if(!off)return P.map(p=>[p[0],p[1]]);const N=[];for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=Math.hypot(dx,dy)||1;N.push([dy/l,-dx/l]);}
 return P.map((p,i)=>{let n;if(i===0)n=N[0];else if(i===P.length-1)n=N[N.length-1];else{const a=N[i-1],b=N[i];let m=[a[0]+b[0],a[1]+b[1]];const l=Math.hypot(m[0],m[1]);if(l<1e-6)n=b;else{m=[m[0]/l,m[1]/l];const c=Math.max(.35,m[0]*b[0]+m[1]*b[1]);n=[m[0]/c,m[1]/c];}}return[p[0]+n[0]*off,p[1]+n[1]*off];});}
@@ -280,21 +285,25 @@ else if(cp.length===1)id=cp[0];if(pos[id]!=null)P=pos[id];return id;});});}}
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);
 const N=S.length;DIA.GAP=N>16?8:N>10?9:10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
 const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...used].map(n=>textW(L.st[n%1000],800)))*.71+14);
-const {X,Y,E,below}=diaLayout(L,S,BW,LH);
+const {X,Y,E,below,loopN}=diaLayout(L,S,BW,LH,n=>textW(L.st[n%1000],800)*.71);
 // fixed row for every pattern: patterns heading to upper branches sit higher
 S.forEach(s=>{const ys=s.path.filter(x=>x in Y).map(x=>Y[x]);s.key=ys.reduce((a,b)=>a+b,0)/ys.length;});
 const byRank=[...S].sort((a,b)=>a.key-b.key||b.n-a.n);byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=shade(c,SHADES[i%SHADES.length]);});
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
+const laneOf=n=>Y[n]!==0&&!loopN.has(n)?Math.round(Y[n]):null,LR=new Map();
+byRank.forEach(s=>s.path.forEach(n=>{const k=laneOf(n);if(k==null)return;if(!LR.has(k))LR.set(k,[]);if(!LR.get(k).includes(s))LR.get(k).push(s);}));
+const offY=(s,y)=>{const r=LR.get(Math.round(y));if(!r)return s.off;const i=r.indexOf(s);return i<0?s.off:((r.length-1)/2-i)*DIA.GAP;};
+const offAt=(s,n)=>laneOf(n)==null?s.off:offY(s,Y[n]);
 const canon=new Map();for(const [k,e] of E){if(!e.pts)continue;let P=e.pts.map(p=>p.n!=null?[X[p.n],Y[p.n]]:[p.x,p.y]);let st=e.pts[0].n;const z=P[P.length-1];if(!e.loop&&(P[0][0]>z[0]+.1||(Math.abs(P[0][0]-z[0])<=.1&&P[0][1]>z[1]))){P=P.reverse();st=e.pts[e.pts.length-1].n;}canon.set(k,{P,st});}
 S.forEach(s=>{s.line=[];s.at={};for(let q=1;q<s.path.length;q++){const u=s.path[q-1],w=s.path[q],g=canon.get(ek(u,w));if(!g)continue;
 const e=E.get(ek(u,w));let op;
-if(e.cn){const lst=on.get(ek(u,w)),k=lst.length,o=s.off;op=[[X[u],Y[u]-o]];
+if(e.cn){const lst=on.get(ek(u,w)),k=lst.length,ou=offAt(s,u),ow=offAt(s,w);op=[[X[u],Y[u]-ou]];
 const cAt=n=>e.cn.find(c=>c.n===n);const col=(c)=>{const up=c.ly<Y[c.n];const ord=[...lst].sort((a,b)=>up?a.rank-b.rank:b.rank-a.rank);const i=ord.indexOf(s);return{x:c.cx.x+c.h*i*DIA.GAP,i};};
 const cu=cAt(u),cw=cAt(w);
-if(cu){const {x,i}=col(cu);op.push([x,Y[u]-o,6+i*DIA.GAP],[x,cu.ly-o,6+(k-1-i)*DIA.GAP]);}
-if(cw){const {x,i}=col(cw);op.push([x,cw.ly-o,6+(k-1-i)*DIA.GAP],[x,Y[w]-o,6+i*DIA.GAP]);}
-op.push([X[w],Y[w]-o]);}
-else{op=offsetPoly(g.P,s.off);if(g.st!==u)op=op.reverse();}
+if(cu){const {x,i}=col(cu);op.push([x,Y[u]-ou,6+i*DIA.GAP],[x,cu.ly-offY(s,cu.ly),6+(k-1-i)*DIA.GAP]);}
+if(cw){const {x,i}=col(cw);op.push([x,cw.ly-offY(s,cw.ly),6+(k-1-i)*DIA.GAP],[x,Y[w]-ow,6+i*DIA.GAP]);}
+op.push([X[w],Y[w]-ow]);}
+else{const lu=laneOf(u),lw2=laneOf(w);op=offsetPoly(g.P,lu!=null&&lu===lw2?offY(s,Y[u]):s.off);if(g.st!==u)op=op.reverse();}
 if(!s.line.length){s.line.push(...op);s.at[u]=op[0];}
 else{const n=s.line.length,a=s.line[n-1];if(Math.hypot(a[0]-op[0][0],a[1]-op[0][1])<.5)s.line.push(...op.slice(1));
 else{const m=n>1?meet(s.line[n-2],a,op[0],op[1]):null;if(m&&Math.hypot(m[0]-a[0],m[1]-a[1])<60){s.line[n-1]=m;s.at[u]=m;s.line.push(...op.slice(1));}else s.line.push(...op);}}
