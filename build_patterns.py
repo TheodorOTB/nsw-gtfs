@@ -220,7 +220,35 @@ def build(tlist,phys,fixed=None):
         runs=sorted([[d,list(i),list(m),label(s)] for (d,i,m),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
         pl.append([path,e['c'][0],e['c'][1],runs])
     pl.sort(key=lambda p:-(p[1]+p[2]))
-    out={'st':lay,'sec':sec,'p':pl}
+    # full physical path of each pattern, including stations it runs through without stopping
+    import heapq
+    nb=collections.defaultdict(set)
+    for a,b in phys:
+        if a in idx and b in idx: nb[a].add(b); nb[b].add(a)
+    for a in list(nb):  # drop express short-cuts that bypass a station between them
+        for b in list(nb[a]):
+            if any(c in nb[b] and dist(a,c)+dist(c,b)<=1.15*dist(a,b) for c in nb[a] if c!=b): nb[a].discard(b); nb[b].discard(a)
+    def route(a,b):
+        if b in nb[a]: return [a,b]
+        D={a:0}; prev={}; h=[(0,a)]
+        while h:
+            d,u=heapq.heappop(h)
+            if u==b: break
+            if d>D[u]: continue
+            for w in nb[u]:
+                nd=d+dist(u,w)
+                if nd<D.get(w,1e18): D[w]=nd; prev[w]=u; heapq.heappush(h,(nd,w))
+        if b not in prev: return [a,b]
+        r=[b]
+        while r[-1]!=a: r.append(prev[r[-1]])
+        r=r[::-1]
+        return r if pathlen(r)<=1.6*dist(a,b)+2 else [a,b]
+    for p in pl:
+        names=[lay[i] for i in p[0]]; fp=[names[0]]
+        for a,b in zip(names,names[1:]):
+            if a!=b: fp+=route(a,b)[1:]
+        p.append([idx[n] for n in fp])
+    out={'st':lay,'sec':sec,'p':pl,'xy':[[round(LL[s][0],4),round(LL[s][1],4)] if s in LL else None for s in lay]}
     if adj is not None: out['adj']=adj
     return out
 
