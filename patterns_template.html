@@ -212,6 +212,7 @@ E.get(ek(mid[m-1],a)).pts=[{n:mid[m-1]},c4,{n:a}];
 [ek(a,mid[0]),ek(mid[m-1],a)].concat(mid.slice(1).map((n,q)=>ek(mid[q],n))).forEach(k=>E.get(k).loop=1);}
 const LH2=new Map();const laneY=(s,k,x0,x1,mids,kk)=>{const half=kk*DIA.GAP/2;
 const inner=Object.keys(X).map(Number).filter(n=>k>1?LN[n][0]===s&&LN[n][1]===k-1:LN[n][1]===0);
+if(k>1&&!inner.length)return s*k*LV;
 const base=k>1?Math.max(...inner.map(n=>Math.abs(Y[n]))):0,bh=k>1?Math.max(...inner.map(n=>LH2.get(LN[n][0]+':'+LN[n][1])||0)):BW/2;
 let h=0;if(s<0){const lo=Math.min(x0,x1)-130,hi=Math.max(x0,x1);inner.forEach(n=>{if(X[n]>=lo&&X[n]<=hi)h=Math.max(h,lw(n));});}else mids.forEach(n=>h=Math.max(h,lw(n)));
 LH2.set(s+':'+k,Math.max(LH2.get(s+':'+k)||0,half));return s*(base+bh+Math.max(h,20)+14+half);};
@@ -241,7 +242,8 @@ if(!m){const e=E.get(ek(a,b));e.pts=[{n:a},{n:b}];e.cn=[ca,cb];return;}
 let e=E.get(ek(a,mid[0]));e.pts=[{n:a},{n:mid[0]}];e.cn=[ca];
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];
 e=E.get(ek(mid[m-1],b));e.pts=[{n:mid[m-1]},{n:b}];e.cn=[cb];}
-function branch(seq){const p=seq[0],mid=seq.slice(1),m=mid.length,[s0,k0]=LN[p],h=hdir(p,mid);
+const tdir=(p,m0)=>{for(const s of S){const i=s.path.indexOf(p),j=s.path.indexOf(m0);if(i>=0&&j>=0&&Math.abs(i-j)===1)return j>i?1:-1;}return null;};
+function branch(seq){const p=seq[0],mid=seq.slice(1),m=mid.length,[s0,k0]=LN[p],h=tdir(p,mid[0])||hdir(p,mid);
 const extreme=!Object.keys(X).some(n=>sameLane(n,p)&&h*(X[n]-X[p])>.5);
 if(extreme&&free(s0,k0,X[p]+h*DX,X[p]+h*m*DX)){mid.forEach((n,i)=>{X[n]=X[p]+h*(i+1)*DX;Y[n]=Y[p];LN[n]=[s0,k0];});occ(s0,k0,X[p]+h*DX,X[p]+h*m*DX);
 E.get(ek(p,mid[0])).pts=[{n:p},{n:mid[0]}];}
@@ -253,7 +255,12 @@ const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);cons
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
 const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y}];}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
-for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}
+const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
+// pieces not joined to the rest (e.g. a shuttle when rarer links are hidden) get their own row underneath
+for(let piece=1;piece<20;piece++){const rest=S.filter(s=>s.path.every(n=>!placed(n)));if(!rest.length)break;
+const t=rest.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path.filter((n,i,a)=>a.indexOf(n)===i);
+const y=Math.max(...Object.values(Y))+BW+LH+40;t.forEach((n,i)=>{X[n]=i*DX;Y[n]=y;LN[n]=[1,100+piece];});
+for(let q=1;q<t.length;q++){const e=E.get(ek(t[q-1],t[q]));if(e)e.pts=[{n:t[q-1]},{n:t[q]}];}grow();}
 return{X,Y,E,nb,below,loopN};}
 
 function offsetPoly(P,off){if(!off)return P.map(p=>[p[0],p[1]]);const N=[];for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=Math.hypot(dx,dy)||1;N.push([dy/l,-dx/l]);}
@@ -263,19 +270,29 @@ function roundPath(P){if(P.length<2)return'';let d='M'+P[0][0].toFixed(1)+' '+P[
 for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1];const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const r=b[2]!=null?Math.min(b[2],l1,l2):Math.min(14,l1/2,l2/2);if(r<.5){d+='L'+b[0].toFixed(1)+' '+b[1].toFixed(1);continue;}
 const p1=[b[0]-(b[0]-a[0])/l1*r,b[1]-(b[1]-a[1])/l1*r],p2=[b[0]+(c[0]-b[0])/l2*r,b[1]+(c[1]-b[1])/l2*r];d+='L'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+'Q'+b[0].toFixed(1)+' '+b[1].toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);}
 const z=P[P.length-1];return d+'L'+z[0].toFixed(1)+' '+z[1].toFixed(1);}
-function dirNames(L){if(OUT[L.k])return[OUT[L.k],IN[L.k]];const p=L.p[0][0];return['Towards '+L.st[p[p.length-1]],'Towards '+L.st[p[0]]];}
+// lines drawn as a straight run with the same station at both ends
+const SPLIT={T9:{at:'Hornsby',side:['Waitara'],branch:['Asquith','Mount Colah','Mount Kuring-gai','Berowra'],via:['Epping','Chatswood'],names:['Towards North Shore','Towards Hornsby']}};
+function splitDir(L){const sp=SPLIT[L.k];if(!sp)return null;const at=L.st.indexOf(sp.at),A=L.st.indexOf(sp.via[0]),B=L.st.indexOf(sp.via[1]);
+const path=p=>(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);let C=null;for(const p of L.p){const f=path(p);const a=f.indexOf(A),b=f.indexOf(B);if(a>=0&&b>=0){C=a<b?f:[...f].reverse();break;}}if(!C)return null;
+const pos=new Map();C.forEach((n,i)=>{if(n!==at&&!pos.has(n))pos.set(n,i);});
+return p=>{const f=path(p);for(let i=1;i<f.length;i++)if(pos.has(f[i-1])&&pos.has(f[i]))return pos.get(f[i])>pos.get(f[i-1]);return true;};}
+function dirNames(L){const sp=SPLIT[L.k];if(sp&&splitDir(L))return sp.names;
+if(OUT[L.k])return[OUT[L.k],IN[L.k]];const p=L.p[0][0];return['Towards '+L.st[p[p.length-1]],'Towards '+L.st[p[0]]];}
 
 function drawDia(){
 const L=D[cur],c=col(L.k),dd=diaDir();document.documentElement.style.setProperty('--line',c);
 const box=$('dia');box.innerHTML='';const lg=$('legend');lg.innerHTML='';
 const db=$('ddir');db.innerHTML='';dirNames(L).forEach((t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',d===dd);b.onclick=()=>{flip=!!d;$('flip').setAttribute('aria-pressed',flip);sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);});
 const sr=showRare;showRare=true;const {v}=visible(L);showRare=sr;
-const pool=v.filter(j=>L.p[j][1+dd]>0),allN=pool.reduce((s,j)=>s+L.p[j][1+dd],0),thr=Math.max(3,allN*0.01);
-const rareN=pool.filter(j=>L.p[j][1+dd]<thr).length;const keep=pool.filter(j=>showRare||L.p[j][1+dd]>=thr||j===sel);
+const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>L.p[j][1+oF(j)];
+const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.max(3,allN*0.01);
+const rareN=pool.filter(j=>cnt(j)<thr).length;const keep=pool.filter(j=>showRare||cnt(j)>=thr||j===sel);
 const rb=$('rare');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',showRare&&rareN>0);
-const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);if(dd)fp=[...fp].reverse();return{j,p,path:fp,stops:new Set(p[0]),n:p[1+dd]};}).filter(s=>s.path.length>1);
+const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
 $('meta').textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!showRare?' Patterns under 1% of services are hidden.':'');
 if(!S.length)return;
+{const sp=SPLIT[L.k];if(sp){const at=L.st.indexOf(sp.at),side=new Set(sp.side.map(n=>L.st.indexOf(n)));const br=new Set((sp.branch||[]).map(n=>L.st.indexOf(n)));S.forEach(s=>{const P=s.path,isB=i=>side.has(P[i-1])||side.has(P[i+1]),hs=P.map((n,i)=>n===at?i:-1).filter(i=>i>=0);
+s.path=P.map((n,i)=>{if(n===at)return isB(i)?n+2000:n;if(br.has(n)&&hs.length){const h=hs.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a);return isB(h)?n+2000:n;}return n;});});}}
 {const rep=x=>x.path.length-new Set(x.path).size;const cs=S.reduce((a,b)=>rep(b)>rep(a)?b:a);
 if(rep(cs)){const pos={},seen={};cs.path.forEach((n,i)=>{const c=seen[n]||0;seen[n]=c+1;pos[n+1000*c]=i;});
 const copies=n=>Object.keys(pos).map(Number).filter(k=>k%1000===n).sort((a,b)=>pos[a]-pos[b]);
@@ -314,7 +331,7 @@ const all=[];S.forEach(s=>all.push(...s.line));nodes.forEach(n=>{const w=textW(L
 const x0=Math.min(...all.map(p=>p[0]))-40,y0=Math.min(...all.map(p=>p[1]))-16,x1=Math.max(...all.map(p=>p[0]))+40,y1=Math.max(...all.map(p=>p[1]))+16;
 const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);
 const setHi=j0=>{const j=j0!=null?j0:(sel>=0&&S.some(s=>s.j===sel)?sel:null);svg.classList.toggle('focus',j!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',+g.dataset.j===j));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',+b.dataset.j===j));};
-const open=s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===dd)?dd:1-dd;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});};
+const open=s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===s.o)?s.o:1-s.o;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});};
 const tip=$('tip');
 // station bands behind the patterns
 const term=new Set(S.flatMap(s=>[s.path[0],s.path[s.path.length-1]]));
@@ -322,7 +339,7 @@ nodes.forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)retu
 let a=P[0],b=P[0],dm=-1;for(const p of P)for(const q of P){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>dm){dm=d;a=p;b=q;}}
 el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],'stroke-width':DIA.GAP+7,'stroke-linecap':'round',style:'stroke:var(--band);pointer-events:none'},svg);});
 const dark=shade(c,-.62);
-byRank.forEach(s=>{const g=el('g',{class:'str'+(s.j===sel?' on':''),'data-j':s.j},svg);const d=roundPath(s.line);
+byRank.forEach(s=>{if(s.line.length<2)return;const g=el('g',{class:'str'+(s.j===sel?' on':''),'data-j':s.j},svg);const d=roundPath(s.line);
 el('path',{d,fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round'},g);
 s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
 // pattern number at each end

@@ -139,7 +139,7 @@ def order_of(paths):
             if indeg[b]==0: stack.append(b)
     return out+[n for n in nodes if n not in out]
 
-def build(tlist,phys,fixed=None):
+def build(tlist,phys,fixed=None,gnb=None):
     pats=collections.Counter(tuple(x[1] for x in seq[t]) for t in tlist)
     ps=sorted(pats,key=lambda p:(-len(set(p)),-pats[p]))
     edge=lambda x,y:(x,y) in phys or (y,x) in phys
@@ -222,12 +222,8 @@ def build(tlist,phys,fixed=None):
     pl.sort(key=lambda p:-(p[1]+p[2]))
     # full physical path of each pattern, including stations it runs through without stopping
     import heapq
-    nb=collections.defaultdict(set)
-    for a,b in phys:
-        if a in idx and b in idx: nb[a].add(b); nb[b].add(a)
-    for a in list(nb):  # drop express short-cuts that bypass a station between them
-        for b in list(nb[a]):
-            if any(c in nb[b] and dist(a,c)+dist(c,b)<=1.15*dist(a,b) for c in nb[a] if c!=b): nb[a].discard(b); nb[b].discard(a)
+    if gnb is not None: nb=gnb  # whole rail network, so stations only some lines stop at still fall in the right order
+    else: nb=trackgraph(phys,idx)
     def route(a,b):
         if b in nb[a]: return [a,b]
         D={a:0}; prev={}; h=[(0,a)]
@@ -242,7 +238,8 @@ def build(tlist,phys,fixed=None):
         r=[b]
         while r[-1]!=a: r.append(prev[r[-1]])
         r=r[::-1]
-        return r if pathlen(r)<=1.6*dist(a,b)+2 else [a,b]
+        if pathlen(r)>1.6*dist(a,b)+2: return [a,b]
+        return [x for x in r if x in idx]
     for p in pl:
         names=[lay[i] for i in p[0]]; fp=[names[0]]
         for a,b in zip(names,names[1:]):
@@ -252,17 +249,38 @@ def build(tlist,phys,fixed=None):
     if adj is not None: out['adj']=adj
     return out
 
+def trackgraph(phys,keep=None):
+    nb=collections.defaultdict(set)
+    for a,b in phys:
+        if keep is None or (a in keep and b in keep): nb[a].add(b); nb[b].add(a)
+    import heapq
+    def alt(a,b,lim):  # is there another way from a to b, through other stations, about as short as the direct link?
+        D={a:0};h=[(0,a)]
+        while h:
+            d,u=heapq.heappop(h)
+            if u==b: return True
+            if d>D[u]: continue
+            for w in nb[u]:
+                if u==a and w==b: continue
+                nd=d+dist(u,w)
+                if nd<=lim and nd<D.get(w,1e18): D[w]=nd; heapq.heappush(h,(nd,w))
+        return False
+    edges=sorted({tuple(sorted((a,b))) for a in nb for b in nb[a]},key=lambda e:-dist(*e))
+    for a,b in edges:  # drop express short-cuts that bypass stations between them
+        if alt(a,b,1.2*dist(a,b)+0.3): nb[a].discard(b); nb[b].discard(a)
+    return nb
 groups=collections.defaultdict(list)
 for t in seq:
     r=routes[trips[t]['route_id']]; groups[(want[r['route_id']],r['route_short_name'],r['route_long_name'])].append(t)
 GPHYS={'T':physset([t for (n,_,_),tl in groups.items() if n=='T' for t in tl])}
+RAIL=trackgraph(GPHYS['T']|physset([t for (n,_,_),tl in groups.items() if n=='I' for t in tl]))
 def num(c): m=re.search(r'\d+',c); return int(m.group()) if m else 999
 RES={'I':[],'T':[],'F':[]}
 for (n,sn,ln),tl in sorted(groups.items(),key=lambda x:(x[0][0],0 if re.fullmatch(r'[TF]\d+',x[0][1]) else 1,num(x[0][1]),x[0][1])):
     if n=='I' and sn not in IC: continue
     fixed_key=sn
     phys=(GPHYS['T'] if n=='T' else set())|physset(tl)
-    d=build(tl,phys,IC.get(sn) if n=='I' else None)
+    d=build(tl,phys,IC.get(sn) if n=='I' else None,RAIL if n in 'IT' else None)
     d.update(k=sn,n=ICNAME.get(sn) or (ln[len(sn)+1:] if ln.startswith(sn+' ') else ln))
     RES[n].append(d); log(sn,len(d['st']),'stations',len(d['p']),'patterns')
 RES['I'].sort(key=lambda L:list(ICNAME).index(L['k']))
