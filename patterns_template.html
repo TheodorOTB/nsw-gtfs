@@ -218,11 +218,12 @@ let h=0;if(s<0){const lo=Math.min(x0,x1)-130,hi=Math.max(x0,x1);inner.forEach(n=
 LH2.set(s+':'+k,Math.max(LH2.get(s+':'+k)||0,half));return s*(base+bh+Math.max(h,20)+14+half);};
 const L72=LH*.72+14,span=k=>Math.max(0,k-1)*DIA.GAP;
 // vertical link between a lane and the next lane out; keeps station names clear of it
-function cols(p,h,s,k){for(let it=0;it<8;it++){const Xc=X[p]+h*(s<0&&h>0?L72:DX*.5),cmin=h>0?Xc:Xc-span(k),cmax=h>0?Xc+span(k):Xc;
+const CU=new Map(),cuk=(p,h,s)=>p+':'+h+':'+s,useCol=(p,h,s,k)=>CU.set(cuk(p,h,s),(CU.get(cuk(p,h,s))||0)+span(k)+DIA.GAP*2.5);
+function cols(p,h,s,k){const used=CU.get(cuk(p,h,s))||0;for(let it=0;it<8;it++){const Xc=X[p]+h*((s<0&&h>0?L72:DX*.5)+used),cmin=h>0?Xc:Xc-span(k),cmax=h>0?Xc+span(k):Xc;
 const lo=cmin-(s<0?L72:DX*.45),hi=cmax+DX*.45;const bad=Object.keys(X).map(Number).filter(n=>n!==p&&sameLane(n,p)&&X[n]>lo&&X[n]<hi);
 if(!bad.length)return{Xc,cmin,cmax};
 if(h>0){const c=bad.reduce((a,b)=>X[a]<X[b]?a:b);stretch(X[c],hi-X[c]+1);}else{const c=bad.reduce((a,b)=>X[a]>X[b]?a:b);stretch(X[p],X[c]-lo+1);}}
-const Xc=X[p]+h*DX*.5;return{Xc,cmin:h>0?Xc:Xc-span(k),cmax:h>0?Xc+span(k):Xc};}
+const Xc=X[p]+h*(DX*.5+used);return{Xc,cmin:h>0?Xc:Xc-span(k),cmax:h>0?Xc+span(k):Xc};}
 const tg=(s,h)=>s>0&&h<0?L72:DX*.6;
 function detour(seq){let a=seq[0],b=seq[seq.length-1];if(a===b&&seq.length>3)return loop(seq);
 if(Y[a]!==Y[b]){const mid=seq.slice(1,-1);mid.forEach((n,i)=>{const f=(i+1)/(mid.length+1);X[n]=X[a]+(X[b]-X[a])*f;Y[n]=Y[a]+(Y[b]-Y[a])*f;LN[n]=LN[a];});for(let q=1;q<seq.length;q++)E.get(ek(seq[q-1],seq[q])).pts=[{n:seq[q-1]},{n:seq[q]}];return;}
@@ -237,7 +238,7 @@ const x0=A.cmax+tg(s,1),need=Math.max(0,m-1)*DX+(m?0:DX*.5);let x1=B.cmin-tg(s,-
 if(x1-x0<need){stretch(X[b],need-(x1-x0));B=cols(b,-1,s,kb);x1=B.cmin-tg(s,-1);}
 k=lane(s);const y=laneY(s,k,X[a],X[b],mid,Math.max(ka,kb));
 mid.forEach((n,i)=>{X[n]=m===1?(x0+x1)/2:x0+(x1-x0)*i/(m-1);Y[n]=y;LN[n]=[s,k];});occ(s,k,X[a],X[b]);
-const ca={n:a,cx:{x:A.Xc},h:1,ly:y},cb={n:b,cx:{x:B.Xc},h:-1,ly:y};
+const ca={n:a,cx:{x:A.Xc},h:1,ly:y},cb={n:b,cx:{x:B.Xc},h:-1,ly:y};useCol(a,1,s,ka);useCol(b,-1,s,kb);
 if(!m){const e=E.get(ek(a,b));e.pts=[{n:a},{n:b}];e.cn=[ca,cb];return;}
 let e=E.get(ek(a,mid[0]));e.pts=[{n:a},{n:mid[0]}];e.cn=[ca];
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];
@@ -253,7 +254,7 @@ const lane=s=>{const [u,v]=ext(s);let k=k0+1;while(!free(s,k,u,v))k++;return k;}
 let s=gs,k=lane(gs);if(!k0){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
 const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);const y=laneY(s,k,X[p],f0+h*(m-1)*DX,mid,kk),f=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
-const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y}];}
+const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y}];useCol(p,h,s,kk);}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
 const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
 // pieces not joined to the rest (e.g. a shuttle when rarer links are hidden) get their own row underneath
@@ -261,6 +262,10 @@ for(let piece=1;piece<20;piece++){const rest=S.filter(s=>s.path.every(n=>!placed
 const t=rest.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path.filter((n,i,a)=>a.indexOf(n)===i);
 const y=Math.max(...Object.values(Y))+BW+LH+40;t.forEach((n,i)=>{X[n]=i*DX;Y[n]=y;LN[n]=[1,100+piece];});
 for(let q=1;q<t.length;q++){const e=E.get(ek(t[q-1],t[q]));if(e)e.pts=[{n:t[q-1]},{n:t[q]}];}grow();}
+// where several side sections join at one station, the outermost joins nearest so they nest without crossing
+{const G=new Map();for(const e of E.values())if(e.cn)e.cn.forEach(c=>{const sg=Math.sign(c.ly-Y[c.n]),key=c.n+':'+c.h+':'+sg;if(!G.has(key))G.set(key,[]);G.get(key).push([c,e.c,sg]);});
+for(const g of G.values()){if(g.length<2)continue;g.sort((a,b)=>Math.abs(b[0].ly-Y[b[0].n])-Math.abs(a[0].ly-Y[a[0].n]));let used=0;
+g.forEach(([c,k,sg])=>{c.cx.x=X[c.n]+c.h*((sg<0&&c.h>0?L72:DX*.5)+used);used+=span(k)+DIA.GAP*2.5;});}}
 return{X,Y,E,nb,below,loopN};}
 
 function offsetPoly(P,off){if(!off)return P.map(p=>[p[0],p[1]]);const N=[];for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=Math.hypot(dx,dy)||1;N.push([dy/l,-dx/l]);}
@@ -291,6 +296,16 @@ const rb=$('rare');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
 $('meta').textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!showRare?' Patterns under 1% of services are hidden.':'');
 if(!S.length)return;
+// trips that turn round and come back the same way: keep only the leg heading in the chosen direction
+{const rev=P=>{const seen=new Set([P[0]]);for(let i=1;i<P.length-1;i++){if(seen.has(P[i])&&seen.has(P[i+1]))return i-1;seen.add(P[i]);}return -1;};
+const plain=S.filter(s=>rev(s.path)<0&&new Set(s.path).size===s.path.length);
+if(plain.length){const ref=plain.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path,pos=new Map(ref.map((n,i)=>[n,i]));
+const fwd=P=>{let f=0;for(let i=1;i<P.length;i++)if(pos.has(P[i-1])&&pos.has(P[i]))f+=pos.get(P[i])>pos.get(P[i-1])?1:-1;return f;};
+S.forEach(s=>{if(rev(s.path)<0)return;const parts=[];let P=s.path;for(let r=rev(P),g=0;r>0&&g<9;r=rev(P),g++){parts.push(P.slice(0,r+1));P=P.slice(r);}parts.push(P);
+const ok=parts.filter(q=>q.length>1&&fwd(q)>=0);s.path=(ok.length?ok:parts).reduce((a,b)=>b.length>a.length?b:a);});}
+// a rare pattern running against the busier flow on the same track stops where the clash starts
+const flow=new Map();S.forEach(s=>{for(let i=1;i<s.path.length;i++){const k=s.path[i-1]+'>'+s.path[i];flow.set(k,(flow.get(k)||0)+s.n);}});
+S.forEach(s=>{for(let i=1;i<s.path.length;i++){const u=s.path[i-1],w=s.path[i];if((flow.get(w+'>'+u)||0)>(flow.get(u+'>'+w)||0)){if(i>=2)s.path=s.path.slice(0,i);break;}}});}
 {const sp=SPLIT[L.k];if(sp){const at=L.st.indexOf(sp.at),side=new Set(sp.side.map(n=>L.st.indexOf(n)));const br=new Set((sp.branch||[]).map(n=>L.st.indexOf(n)));S.forEach(s=>{const P=s.path,isB=i=>side.has(P[i-1])||side.has(P[i+1]),hs=P.map((n,i)=>n===at?i:-1).filter(i=>i>=0);
 s.path=P.map((n,i)=>{if(n===at)return isB(i)?n+2000:n;if(br.has(n)&&hs.length){const h=hs.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a);return isB(h)?n+2000:n;}return n;});});}}
 {const rep=x=>x.path.length-new Set(x.path).size;const cs=S.reduce((a,b)=>rep(b)>rep(a)?b:a);
