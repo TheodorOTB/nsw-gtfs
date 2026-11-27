@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the NSW public transport map (index.html) from a TfNSW complete GTFS zip.
-Usage: python3 build_map.py gtfs.zip site/index.html"""
+"""Build the NSW public transport map (map.html) from a TfNSW complete GTFS zip.
+Usage: python3 build_map.py gtfs.zip site/map.html"""
 import sys, re, json, time, zipfile, collections, datetime as dt
 import numpy as np, pandas as pd
 from shapely.geometry import LineString

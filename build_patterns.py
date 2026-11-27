@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the stopping-pattern page (Intercity, Sydney Trains, ferries) from a TfNSW GTFS zip.
-Usage: python3 build_patterns.py gtfs.zip site/patterns.html patterns_template.html
-Writes site/patterns.html and site/data/patterns.json."""
+Usage: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
+Writes site/index.html (the home page) and site/data/patterns.json."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time
 T0=time.time()
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)

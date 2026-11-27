@@ -49,9 +49,11 @@ jobs:
       - name: Get the timetable just downloaded
         run: curl -sSfL --retry 3 -o gtfs.zip "https://github.com/${{ github.repository }}/releases/download/latest/gtfs.zip"
       - name: Build the map
-        run: python3 build_map.py gtfs.zip site/index.html template.html
+        run: python3 build_map.py gtfs.zip site/map.html template.html
       - name: Build the stopping patterns page
-        run: python3 build_patterns.py gtfs.zip site/patterns.html patterns_template.html
+        run: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
+      - name: Keep old patterns.html links working
+        run: printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > site/patterns.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
