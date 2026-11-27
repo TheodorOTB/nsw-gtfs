@@ -13,9 +13,11 @@ def rows(name): return csv.DictReader(io.TextIOWrapper(zf.open(name),encoding='u
 
 # ---------- load ----------
 stn={r['stop_id']:r for r in rows('stops.txt')}
+RENAME={'Domestic Airport':'Airport DOM','International Airport':'Airport INT'}
 def nm(s):
     p=stn[s]['parent_station'] or s
-    return stn.get(p,stn[s])['stop_name'].replace(' Station','').split(',')[0]
+    n=stn.get(p,stn[s])['stop_name'].replace(' Station','').split(',')[0]
+    return RENAME.get(n,n)
 routes={r['route_id']:r for r in rows('routes.txt')}
 def net(r):
     if r['route_desc']=='Intercity Trains Network': return 'I'
@@ -45,6 +47,23 @@ for ts in byblock.values():
             if A[-1][1]==B[0][1] and 0<=mins(B[0][3])-mins(A[-1][2])<=2 and B[1][1]!=A[-2][1] and SN(a)==SN(b):
                 seq[b]=A[:-1]+[(A[-1][0],A[-1][1],A[-1][2],B[0][3])]+B[1:]; del seq[a]; merged+=1
 log('joined split trips',merged)
+
+# ---------- which line a train continues as after the City Circle (same train, next trip in its block) ----------
+CC_VIA={'Town Hall','Museum'}
+NXT={};PRV={}
+for ts in byblock.values():
+    ts=sorted([t for t in ts if t in seq],key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
+    for a,b in zip(ts,ts[1:]):
+        A,B=seq[a],seq[b]
+        if A[-1][1]!='Central' or B[0][1]!='Central': continue
+        if not 0<=mins(B[0][3] or B[0][2])-mins(A[-1][2] or A[-1][3])<=20: continue
+        via=None
+        core={'St James','Circular Quay'}
+        if not (any(x[1] in core for x in B[:7]) or any(x[1] in core for x in A[-7:])): continue
+        if len(B)>1 and B[1][1] in CC_VIA: via=B[1][1]
+        elif len(A)>1 and A[-2][1] in CC_VIA: via='Town Hall' if A[-2][1]=='Museum' else 'Museum'
+        if via: NXT[a]=(SN(b),via); PRV[b]=(SN(a),via)
+log('City Circle hand-overs',len(NXT))
 
 # ---------- calendar ----------
 cal={r['service_id']:r for r in rows('calendar.txt')}
@@ -76,6 +95,13 @@ def label(ds):
     if ds[0]-FEED[0]>dt.timedelta(6): l+=f" from {ds[0].day} {ds[0].strftime('%b')}"
     if FEED[1]-ds[-1]>dt.timedelta(6): l+=f" until {ds[-1].day} {ds[-1].strftime('%b')}"
     return l
+
+# ---------- rare = does not run at least once a week for some 2-month stretch ----------
+def regular(ds,lo=None,hi=None):
+    # not rare = runs at least once a week (Mon-Sun) for 2+ weeks in a row, and on more than 3 days in total
+    if len(ds)<=3: return False
+    wk=sorted({(d-dt.date(2000,1,3)).days//7 for d in ds})
+    return any(b==a+1 for a,b in zip(wk,wk[1:]))
 
 # ---------- geography: tell expresses from detours ----------
 LL={}
@@ -210,15 +236,29 @@ def build(tlist,phys,fixed=None,gnb=None):
     for t in tlist:
         l=seq[t]; names=tuple(x[1] for x in l); ids=[idx[n] for n in names]; tm=[mins(x[3] or x[2]) for x in l]
         o=orient[names]; e=Pt.setdefault(tuple(sorted(set(ids))),{'c':[0,0],'path':None,'runs':{}})
-        ds=days(trips[t]['service_id']); e['c'][o]+=len(ds)
+        ds=days(trips[t]['service_id']); e['c'][o]+=len(ds); e.setdefault('dd',[set(),set()])[o].update(ds)
         if o==0 and e['path'] is None: e['path']=ids
         e['runs'].setdefault((o,tuple(ids),tuple(tm)),set()).update(ds)
+        for D,key in (('nx',NXT),('pv',PRV)):
+            if t in key:
+                k=key[t][0]+'|'+key[t][1]; hx=e.setdefault(D,[{},{}])[o]; hx[k]=hx.get(k,0)+len(ds)
+    # period the line's timetable really covers: from its first day to the day by which 95% of its services have run
+    cnt=collections.Counter()
+    for e in Pt.values():
+        for o in (0,1):
+            for d in e.get('dd',[set(),set()])[o]: cnt[d]+=1
+    if cnt:
+        LO=min(cnt); tot=sum(cnt.values()); acc=0
+        for d in sorted(cnt):
+            acc+=cnt[d]
+            if acc>=0.95*tot: HI=d; break
+    else: LO=HI=FEED[0]
     pl=[]
     for e in Pt.values():
         if sum(e['c'])==0: continue
         path=e['path'] or list(reversed(next(iter(e['runs']))[1]))
         runs=sorted([[d,list(i),list(m),label(s)] for (d,i,m),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
-        pl.append([path,e['c'][0],e['c'][1],runs])
+        pl.append([path,e['c'][0],e['c'][1],runs,{'n':e.get('nx',[{},{}]),'p':e.get('pv',[{},{}])},[regular(x,LO,HI) for x in e.get('dd',[set(),set()])]])
     pl.sort(key=lambda p:-(p[1]+p[2]))
     # full physical path of each pattern, including stations it runs through without stopping
     import heapq
@@ -244,7 +284,7 @@ def build(tlist,phys,fixed=None,gnb=None):
         names=[lay[i] for i in p[0]]; fp=[names[0]]
         for a,b in zip(names,names[1:]):
             if a!=b: fp+=route(a,b)[1:]
-        p.append([idx[n] for n in fp])
+        p.insert(4,[idx[n] for n in fp])
     out={'st':lay,'sec':sec,'p':pl,'xy':[[round(LL[s][0],4),round(LL[s][1],4)] if s in LL else None for s in lay]}
     if adj is not None: out['adj']=adj
     return out
@@ -266,7 +306,10 @@ def trackgraph(phys,keep=None):
                 if nd<=lim and nd<D.get(w,1e18): D[w]=nd; heapq.heappush(h,(nd,w))
         return False
     edges=sorted({tuple(sorted((a,b))) for a in nb for b in nb[a]},key=lambda e:-dist(*e))
+    # real track that skips a station on the way (Sydenham trains join the East Hills line past Wolli Creek station)
+    KEEP={frozenset(('Sydenham','Turrella'))}
     for a,b in edges:  # drop express short-cuts that bypass stations between them
+        if frozenset((a,b)) in KEEP: continue
         if alt(a,b,1.2*dist(a,b)+0.3): nb[a].discard(b); nb[b].discard(a)
     return nb
 groups=collections.defaultdict(list)
@@ -308,7 +351,7 @@ B={
 'T4':[['Cronulla Line','Bondi Junction to Cronulla',T4S+sp('Kirrawee, Gymea, Miranda, Caringbah, Woolooware, Cronulla')],['Illawarra Line','Bondi Junction to Waterfall',T4S+sp('Loftus, Engadine, Heathcote, Waterfall')]],
 'T5':[['Cumberland Line','Richmond to Leppington via Parramatta',RICH+W5+['Harris Park']+SW+['Edmondson Park','Leppington']],['Macarthur shuttle','Leppington or Glenfield to Macarthur',['Leppington','Edmondson Park']+MAC],['Penrith extras','Penrith to Parramatta',EMU[:-1]+W5]],
 'T7':[['Olympic Park shuttle','Lidcombe to Olympic Park',['Lidcombe','Olympic Park']],['Event specials','Central or Blacktown to Olympic Park','ALLBUT:Lidcombe']],
-'T8':[['Airport Line','City Circle to Macarthur via the Airport',CC+sp('Green Square, Mascot, Domestic Airport, International Airport')+EH],['Sydenham Line','City Circle to Macarthur via Sydenham',CC+sp('Redfern, Erskineville, St Peters, Sydenham, Tempe')+EH],['Leppington Line','Glenfield to Leppington',['Glenfield','Edmondson Park','Leppington']]],
+'T8':[['Airport Line','City Circle to Macarthur via the Airport',CC+sp('Green Square, Mascot, Airport DOM, Airport INT')+EH],['Sydenham Line','City Circle to Macarthur via Sydenham',CC+sp('Redfern, Erskineville, St Peters, Sydenham, Tempe')+EH],['Leppington Line','Glenfield to Leppington',['Glenfield','Edmondson Park','Leppington']]],
 'T9':[['North Shore Line','Hornsby to Central via Gordon',['Hornsby']+NSH],['Main North Line','Central to Hornsby via Strathfield',sp('Central, Redfern, Macdonaldtown, Newtown, Stanmore, Petersham, Lewisham, Summer Hill, Ashfield, Croydon, Burwood, Strathfield, North Strathfield, Concord West, Rhodes, Meadowbank, West Ryde, Denistone, Eastwood, Epping, Cheltenham, Beecroft, Pennant Hills, Thornleigh, Normanhurst, Hornsby')],['Berowra shuttle','Hornsby to Berowra',BER]],
 'CCN':[['Via Strathfield','Central to Newcastle via Epping',['Central','Redfern','Strathfield','Epping']+HN],['Via North Shore','Central to the Central Coast via Gordon',['Central']+NS+HN],['From Blacktown','Via-Gordon runs from Blacktown',['Blacktown','Parramatta']]],
 'BMT':[['Blue Mountains','Central to Lithgow',BMT[:BMT.index('Lithgow')+1]],['Bathurst','Lithgow to Bathurst',BMT[BMT.index('Lithgow'):]]],

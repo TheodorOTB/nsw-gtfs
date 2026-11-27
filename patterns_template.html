@@ -70,8 +70,8 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #ddir{margin:0 0 12px}
 #dia g.str{transition:opacity .12s}
 
-#legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 10px;margin:12px 0 0}
-#legend button{font:inherit;display:flex;gap:9px;align-items:flex-start;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 8px;cursor:pointer;color:var(--ink);font-size:13px}
+#legend{column-width:250px;column-gap:10px;margin:12px 0 0}
+#legend button{font:inherit;display:flex;width:100%;break-inside:avoid;margin:0 0 4px;gap:9px;align-items:flex-start;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 8px;cursor:pointer;color:var(--ink);font-size:13px}
 #legend button:hover,#legend button.hi{background:var(--band)}
 #legend button[aria-pressed="true"]{border-color:var(--line);background:var(--sel)}
 #legend small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
@@ -85,6 +85,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 <div class="lines" id="lines"></div>
 <div class="brs" id="brs" role="group" aria-label="Branches"></div>
 <div class="view" id="view" role="group" aria-label="View"><button data-v="d" aria-pressed="true">Line diagram</button><button data-v="g" aria-pressed="false">Grid</button></div>
+<div class="dirs" id="pages" role="group" aria-label="Page" hidden></div>
 <div class="dirs" id="ddir" role="group" aria-label="Direction"></div>
 <div class="ctl"><button id="flip" aria-pressed="false">⇅ Flip direction</button><button id="sort" aria-pressed="false">Group by route</button><button id="rare" aria-pressed="false"></button></div>
 <p class="meta" id="meta"></p>
@@ -114,15 +115,15 @@ function rows(L){const r=[];let y=HH;const secs=flip?[...L.sec].reverse():L.sec;
 function hm(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const tot=p=>p[1]+p[2];
 function visible(L){
-let v=L.p.map((p,j)=>j);
+let v=L.p.map((p,j)=>j);if(PAGES[L.k]){const pg=pageSel[L.k]||PAGES[L.k][0][0];v=v.filter(j=>pageOf(L,j).includes(pg));}
 if(L.br&&brSel.size){const sets=L.br.map(b=>new Set(b[2]));const ex=sets.map((s,i)=>new Set([...s].filter(x=>!sets.some((o,j)=>j!==i&&o.has(x)))));
 v=v.filter(j=>{const st=L.p[j][0];return[...brSel].some(i=>st.some(x=>ex[i].has(x))||st.every(x=>sets[i].has(x)));});}
-const pool=v;const all=pool.reduce((s,j)=>s+tot(L.p[j]),0),thr=Math.max(5,all*0.01);const rare=pool.filter(j=>tot(L.p[j])<thr);if(!showRare)v=v.filter(j=>tot(L.p[j])>=thr||j===sel);
+const pool=v,reg=j=>{const r=L.p[j][6];return!r||r[0]||r[1];};const rare=pool.filter(j=>!reg(j));if(!showRare)v=v.filter(j=>reg(j)||j===sel);
 return{v,rare:rare.length};}
 function straight(L,u,v,su,sv){if(L.adj){const a=Math.min(u,v),b=Math.max(u,v);for(let i=a;i<b;i++)if(!L.adj[i])return false;return true;}
 return su===sv||(THRU[L.k]||[]).some(([a,b])=>a===su&&b===sv);}
 let view='d';
-function draw(){const d=view==='d';$('diawrap').hidden=!d;$('grid').hidden=d;$('gkey').hidden=d;$('sort').hidden=d;$('flip').hidden=d;$('ddir').hidden=!d;$('tip').style.display='none';d?drawDia():drawGrid();}
+function draw(){pagesUI();const d=view==='d';$('diawrap').hidden=!d;$('grid').hidden=d;$('gkey').hidden=d;$('sort').hidden=d;$('flip').hidden=d;$('ddir').hidden=!d;$('tip').style.display='none';d?drawDia():drawGrid();}
 function drawGrid(){
 const L=D[cur],c=col(L.k);document.documentElement.style.setProperty('--line',c);
 const {r,H}=rows(L);const Y={},RO={};let n=0;r.forEach(o=>{if(!o.h){Y[o.i]=o.y+RH/2;RO[o.i]=n++;}});
@@ -132,7 +133,7 @@ if(byRoute){const key=j=>{const ys=L.p[j][0].map(i=>Y[i]);return[Math.min(...ys)
 order.sort((a,b)=>{const A=key(a),B=key(b);return A[0]-B[0]||A[1]-B[1]||tot(L.p[b])-tot(L.p[a]);});}
 const rb=$('rare');rb.hidden=!rare;rb.textContent=showRare?'Hide '+rare+' rare patterns':'Show '+rare+' rare patterns';rb.setAttribute('aria-pressed',showRare);
 const runs=L.p.reduce((s,p)=>s+p[3].length,0);
-$('meta').textContent=L.p.length+' patterns, '+runs.toLocaleString()+' distinct runs. Numbers above columns count services across the whole period.'+(rare&&!showRare?' Patterns under 1% of services are hidden.':'');
+$('meta').textContent=L.p.length+' patterns, '+runs.toLocaleString()+' distinct runs. Numbers above columns count services across the whole period.'+(rare&&!showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 const zebra=(svg,w)=>r.forEach(o=>{if(o.h)el('rect',{x:0,y:o.y+4,width:w,height:SH-8,style:'fill:var(--band)'},svg);else if(RO[o.i]%2)el('rect',{x:0,y:o.y,width:w,height:RH,style:'fill:var(--band);opacity:.45'},svg);});
 const nm=$('names');nm.innerHTML='';const s1=el('svg',{width:172,height:H},nm);zebra(s1,172);
 if(row>=0&&Y[row]!==undefined)el('rect',{x:0,y:Y[row]-RH/2,width:172,height:RH,style:'fill:var(--sel)'},s1);
@@ -167,14 +168,14 @@ p[0].forEach(i=>{const hit=(j===sel&&i===row);const ci=el('circle',{cx:x,cy:Y[i]
 g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
 }
 // ---------- line diagram view ----------
-const DIA={DX:50,GAP:10,LW:7};
+const DIA={DX:50,GAP:10,LW:7,R:12};
 const SHADES=[-.3,.3,0,-.46,.16,-.14,.42,-.38,.08,.24,-.22,.36];
 function shade(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=t>0?255:0,a=Math.abs(t);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 let _cx=null;function textW(s,w){_cx=_cx||document.createElement('canvas').getContext('2d');_cx.font=(w||400)+' 12px "Public Sans",system-ui,sans-serif';return _cx.measureText(s).width;}
 const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 const diaDir=()=>flip?1:0;
 
-function diaLayout(L,S,BW,LH,lw){
+function diaLayout(L,S,BW,LH,lw,SP){
 const DX=DIA.DX,E=new Map(),nb=new Map();
 const addN=(a,b)=>{if(!nb.has(a))nb.set(a,new Set());nb.get(a).add(b);};
 S.forEach(s=>{for(let q=1;q<s.path.length;q++){const a=s.path[q-1],b=s.path[q];const k=ek(a,b);if(!E.has(k)){E.set(k,{t:0,c:0,pts:null});addN(a,b);addN(b,a);}const e=E.get(k);e.t+=s.n;e.c++;}});
@@ -210,13 +211,13 @@ E.get(ek(a,mid[0])).pts=[{n:a},c1,{n:mid[0]}];
 for(let q=1;q<m;q++){const u=mid[q-1],w=mid[q];E.get(ek(u,w)).pts=q===nt?[{n:u},{x:xe,y:y-R},{x:xe,y:y+R},{n:w}]:[{n:u},{n:w}];}
 E.get(ek(mid[m-1],a)).pts=[{n:mid[m-1]},c4,{n:a}];
 [ek(a,mid[0]),ek(mid[m-1],a)].concat(mid.slice(1).map((n,q)=>ek(mid[q],n))).forEach(k=>E.get(k).loop=1);}
-const LH2=new Map();const laneY=(s,k,x0,x1,mids,kk)=>{const half=kk*DIA.GAP/2;
+const LH2=new Map();const laneY=(s,k,x0,x1,mids,kk)=>{const half=(kk+DIA.GAP)/2;
 const inner=Object.keys(X).map(Number).filter(n=>k>1?LN[n][0]===s&&LN[n][1]===k-1:LN[n][1]===0);
 if(k>1&&!inner.length)return s*k*LV;
 const base=k>1?Math.max(...inner.map(n=>Math.abs(Y[n]))):0,bh=k>1?Math.max(...inner.map(n=>LH2.get(LN[n][0]+':'+LN[n][1])||0)):BW/2;
 let h=0;if(s<0){const lo=Math.min(x0,x1)-130,hi=Math.max(x0,x1);inner.forEach(n=>{if(X[n]>=lo&&X[n]<=hi)h=Math.max(h,lw(n));});}else mids.forEach(n=>h=Math.max(h,lw(n)));
 LH2.set(s+':'+k,Math.max(LH2.get(s+':'+k)||0,half));return s*(base+bh+Math.max(h,20)+14+half);};
-const L72=LH*.72+14,span=k=>Math.max(0,k-1)*DIA.GAP;
+const L72=LH*.72+14,span=w=>w,SPW=(key,c)=>SP&&SP[key]!=null?SP[key]:Math.max(0,c-1)*DIA.GAP;
 // vertical link between a lane and the next lane out; keeps station names clear of it
 const CU=new Map(),cuk=(p,h,s)=>p+':'+h+':'+s,useCol=(p,h,s,k)=>CU.set(cuk(p,h,s),(CU.get(cuk(p,h,s))||0)+span(k)+DIA.GAP*2.5);
 function cols(p,h,s,k){const used=CU.get(cuk(p,h,s))||0;for(let it=0;it<8;it++){const Xc=X[p]+h*((s<0&&h>0?L72:DX*.5)+used),cmin=h>0?Xc:Xc-span(k),cmax=h>0?Xc+span(k):Xc;
@@ -226,11 +227,11 @@ if(h>0){const c=bad.reduce((a,b)=>X[a]<X[b]?a:b);stretch(X[c],hi-X[c]+1);}else{c
 const Xc=X[p]+h*(DX*.5+used);return{Xc,cmin:h>0?Xc:Xc-span(k),cmax:h>0?Xc+span(k):Xc};}
 const tg=(s,h)=>s>0&&h<0?L72:DX*.6;
 function detour(seq){let a=seq[0],b=seq[seq.length-1];if(a===b&&seq.length>3)return loop(seq);
-if(Y[a]!==Y[b]){const mid=seq.slice(1,-1);mid.forEach((n,i)=>{const f=(i+1)/(mid.length+1);X[n]=X[a]+(X[b]-X[a])*f;Y[n]=Y[a]+(Y[b]-Y[a])*f;LN[n]=LN[a];});for(let q=1;q<seq.length;q++)E.get(ek(seq[q-1],seq[q])).pts=[{n:seq[q-1]},{n:seq[q]}];return;}
+if(Math.abs(X[a]-X[b])<1){const mid=seq.slice(1,-1);mid.forEach((n,i)=>{const f=(i+1)/(mid.length+1);X[n]=X[a]+(X[b]-X[a])*f;Y[n]=Y[a]+(Y[b]-Y[a])*f;LN[n]=LN[a];});for(let q=1;q<seq.length;q++)E.get(ek(seq[q-1],seq[q])).pts=[{n:seq[q-1]},{n:seq[q]}];return;}
 if(X[a]>X[b]){seq=[...seq].reverse();a=seq[0];b=seq[seq.length-1];}
 const mid=seq.slice(1,-1),m=mid.length,k0=Math.max(LN[a][1],LN[b][1]);
 const fixedS=LN[a][1]?LN[a][0]:LN[b][1]?LN[b][0]:0,gs=fixedS||(m?sideOf(a,mid):1);
-const ka=E.get(ek(a,m?mid[0]:b)).c,kb=E.get(ek(m?mid[m-1]:a,b)).c;
+const ka=SPW(ek(a,m?mid[0]:b),E.get(ek(a,m?mid[0]:b)).c),kb=SPW(ek(m?mid[m-1]:a,b),E.get(ek(m?mid[m-1]:a,b)).c);
 const lane=s=>{let k=k0+1;while(!free(s,k,X[a],X[b]))k++;return k;};
 let s=gs,k=lane(gs);if(!fixedS){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
 const A=cols(a,1,s,ka);let B=cols(b,-1,s,kb);
@@ -238,7 +239,7 @@ const x0=A.cmax+tg(s,1),need=Math.max(0,m-1)*DX+(m?0:DX*.5);let x1=B.cmin-tg(s,-
 if(x1-x0<need){stretch(X[b],need-(x1-x0));B=cols(b,-1,s,kb);x1=B.cmin-tg(s,-1);}
 k=lane(s);const y=laneY(s,k,X[a],X[b],mid,Math.max(ka,kb));
 mid.forEach((n,i)=>{X[n]=m===1?(x0+x1)/2:x0+(x1-x0)*i/(m-1);Y[n]=y;LN[n]=[s,k];});occ(s,k,X[a],X[b]);
-const ca={n:a,cx:{x:A.Xc},h:1,ly:y},cb={n:b,cx:{x:B.Xc},h:-1,ly:y};useCol(a,1,s,ka);useCol(b,-1,s,kb);
+const ca={n:a,cx:{x:A.Xc},h:1,ly:y,w:ka},cb={n:b,cx:{x:B.Xc},h:-1,ly:y,w:kb};useCol(a,1,s,ka);useCol(b,-1,s,kb);
 if(!m){const e=E.get(ek(a,b));e.pts=[{n:a},{n:b}];e.cn=[ca,cb];return;}
 let e=E.get(ek(a,mid[0]));e.pts=[{n:a},{n:mid[0]}];e.cn=[ca];
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];
@@ -248,13 +249,15 @@ function branch(seq){const p=seq[0],mid=seq.slice(1),m=mid.length,[s0,k0]=LN[p],
 const extreme=!Object.keys(X).some(n=>sameLane(n,p)&&h*(X[n]-X[p])>.5);
 if(extreme&&free(s0,k0,X[p]+h*DX,X[p]+h*m*DX)){mid.forEach((n,i)=>{X[n]=X[p]+h*(i+1)*DX;Y[n]=Y[p];LN[n]=[s0,k0];});occ(s0,k0,X[p]+h*DX,X[p]+h*m*DX);
 E.get(ek(p,mid[0])).pts=[{n:p},{n:mid[0]}];}
-else{const kk=E.get(ek(p,mid[0])).c,gs=k0?s0:sideOf(p,mid);
+else{const kk=SPW(ek(p,mid[0]),E.get(ek(p,mid[0])).c),gs=k0?s0:sideOf(p,mid);
 const ext=(s)=>{const Xc=X[p]+h*(s<0&&h>0?L72:DX*.5),f=h>0?Xc+span(kk)+tg(s,h):Xc-span(kk)-tg(s,h);return[Math.min(X[p],f+h*(m-1)*DX),Math.max(X[p],f+h*(m-1)*DX)];};
 const lane=s=>{const [u,v]=ext(s);let k=k0+1;while(!free(s,k,u,v))k++;return k;};
-let s=gs,k=lane(gs);if(!k0){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
+// go on the same side as the other side sections these trains use, so they don't cross the main line twice
+let pf=0;if(!k0)for(const t of S){if(!t.path.includes(p)||!t.path.includes(mid[0]))continue;for(const n of t.path)if(n in Y&&LN[n][1]>0)pf+=Math.sign(Y[n]);}pf=Math.sign(pf);
+let s=pf||gs,k=lane(s);if(!k0&&!pf){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
 const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);const y=laneY(s,k,X[p],f0+h*(m-1)*DX,mid,kk),f=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
-const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y}];useCol(p,h,s,kk);}
+const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y,w:kk}];useCol(p,h,s,kk);}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
 const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
 // pieces not joined to the rest (e.g. a shuttle when rarer links are hidden) get their own row underneath
@@ -263,7 +266,7 @@ const t=rest.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path.filter(
 const y=Math.max(...Object.values(Y))+BW+LH+40;t.forEach((n,i)=>{X[n]=i*DX;Y[n]=y;LN[n]=[1,100+piece];});
 for(let q=1;q<t.length;q++){const e=E.get(ek(t[q-1],t[q]));if(e)e.pts=[{n:t[q-1]},{n:t[q]}];}grow();}
 // where several side sections join at one station, the outermost joins nearest so they nest without crossing
-{const G=new Map();for(const e of E.values())if(e.cn)e.cn.forEach(c=>{const sg=Math.sign(c.ly-Y[c.n]),key=c.n+':'+c.h+':'+sg;if(!G.has(key))G.set(key,[]);G.get(key).push([c,e.c,sg]);});
+{const G=new Map();for(const e of E.values())if(e.cn)e.cn.forEach(c=>{const sg=Math.sign(c.ly-Y[c.n]),key=c.n+':'+c.h+':'+sg;if(!G.has(key))G.set(key,[]);G.get(key).push([c,c.w,sg]);});
 for(const g of G.values()){if(g.length<2)continue;g.sort((a,b)=>Math.abs(b[0].ly-Y[b[0].n])-Math.abs(a[0].ly-Y[a[0].n]));let used=0;
 g.forEach(([c,k,sg])=>{c.cx.x=X[c.n]+c.h*((sg<0&&c.h>0?L72:DX*.5)+used);used+=span(k)+DIA.GAP*2.5;});}}
 return{X,Y,E,nb,below,loopN};}
@@ -272,7 +275,7 @@ function offsetPoly(P,off){if(!off)return P.map(p=>[p[0],p[1]]);const N=[];for(l
 return P.map((p,i)=>{let n;if(i===0)n=N[0];else if(i===P.length-1)n=N[N.length-1];else{const a=N[i-1],b=N[i];let m=[a[0]+b[0],a[1]+b[1]];const l=Math.hypot(m[0],m[1]);if(l<1e-6)n=b;else{m=[m[0]/l,m[1]/l];const c=Math.max(.35,m[0]*b[0]+m[1]*b[1]);n=[m[0]/c,m[1]/c];}}return[p[0]+n[0]*off,p[1]+n[1]*off];});}
 function meet(a1,a2,b1,b2){const d1=[a2[0]-a1[0],a2[1]-a1[1]],d2=[b2[0]-b1[0],b2[1]-b1[1]],den=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(den)<1e-6)return null;const t=((b1[0]-a1[0])*d2[1]-(b1[1]-a1[1])*d2[0])/den;return[a1[0]+d1[0]*t,a1[1]+d1[1]*t];}
 function roundPath(P){if(P.length<2)return'';let d='M'+P[0][0].toFixed(1)+' '+P[0][1].toFixed(1);
-for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1];const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const r=b[2]!=null?Math.min(b[2],l1,l2):Math.min(14,l1/2,l2/2);if(r<.5){d+='L'+b[0].toFixed(1)+' '+b[1].toFixed(1);continue;}
+for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1];const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]);const r=b[2]!=null?Math.min(b[2],l1,l2):Math.min(DIA.R,l1/2,l2/2);if(r<.5){d+='L'+b[0].toFixed(1)+' '+b[1].toFixed(1);continue;}
 const p1=[b[0]-(b[0]-a[0])/l1*r,b[1]-(b[1]-a[1])/l1*r],p2=[b[0]+(c[0]-b[0])/l2*r,b[1]+(c[1]-b[1])/l2*r];d+='L'+p1[0].toFixed(1)+' '+p1[1].toFixed(1)+'Q'+b[0].toFixed(1)+' '+b[1].toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);}
 const z=P[P.length-1];return d+'L'+z[0].toFixed(1)+' '+z[1].toFixed(1);}
 // lines drawn as a straight run with the same station at both ends
@@ -291,21 +294,35 @@ const db=$('ddir');db.innerHTML='';dirNames(L).forEach((t,d)=>{const b=document.
 const sr=showRare;showRare=true;const {v}=visible(L);showRare=sr;
 const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>L.p[j][1+oF(j)];
 const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.max(3,allN*0.01);
-const rareN=pool.filter(j=>cnt(j)<thr).length;const keep=pool.filter(j=>showRare||cnt(j)>=thr||j===sel);
+const also=new Set();if(['SCO','T4'].includes(L.k)){const uses=(j,nm)=>(L.p[j][4]||L.p[j][0]).some(i=>nm.includes(L.st[i]));for(const nm of [['Martin Place']]){const c2=pool.filter(j=>uses(j,nm)).sort((a,b)=>cnt(b)-cnt(a));if(c2.length)also.add(c2[0]);}}
+const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>showRare||regD(j)||j===sel||also.has(j));
 const rb=$('rare');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',showRare&&rareN>0);
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
-$('meta').textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!showRare?' Patterns under 1% of services are hidden.':'');
+$('meta').textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
+const CCN=['Central','Town Hall','Wynyard','Circular Quay','St James','Museum'],CCid=CCN.map(n=>L.st.indexOf(n)),CC0=CCid[0];
 // trips that turn round and come back the same way: keep only the leg heading in the chosen direction
-{const rev=P=>{const seen=new Set([P[0]]);for(let i=1;i<P.length-1;i++){if(seen.has(P[i])&&seen.has(P[i+1]))return i-1;seen.add(P[i]);}return -1;};
+{const rev=P=>{const seen=new Set([P[0]]);for(let i=1;i<P.length-1;i++){if(seen.has(P[i])&&seen.has(P[i+1]))return P[i]===P[i-2]?i-1:i;seen.add(P[i]);}return -1;};
 const plain=S.filter(s=>rev(s.path)<0&&new Set(s.path).size===s.path.length);
 if(plain.length){const ref=plain.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path,pos=new Map(ref.map((n,i)=>[n,i]));
 const fwd=P=>{let f=0;for(let i=1;i<P.length;i++)if(pos.has(P[i-1])&&pos.has(P[i]))f+=pos.get(P[i])>pos.get(P[i-1])?1:-1;return f;};
 S.forEach(s=>{if(rev(s.path)<0)return;const parts=[];let P=s.path;for(let r=rev(P),g=0;r>0&&g<9;r=rev(P),g++){parts.push(P.slice(0,r+1));P=P.slice(r);}parts.push(P);
 const ok=parts.filter(q=>q.length>1&&fwd(q)>=0);s.path=(ok.length?ok:parts).reduce((a,b)=>b.length>a.length?b:a);});}
+S.forEach(s=>{s.ends=[s.path[0],s.path[s.path.length-1]];});
+if(CC0>=0){const inCC=new Set(CCid.slice(1).filter(i=>i>=0)),core=new Set(['Museum','St James','Circular Quay'].map(n=>L.st.indexOf(n)).filter(i=>i>=0)),ix=n=>CCid.indexOf(n);
+S.forEach(s=>{const P=s.path;for(let i=0;i<P.length;i++){if(!inCC.has(P[i]))continue;let k=i;while(k+1<P.length&&inCC.has(P[k+1]))k++;const R=P.slice(i,k+1);
+if(!R.some(n=>core.has(n))){i=k;continue;}const before=P[i-1]===CC0,after=P[k+1]===CC0,seq=(before?[CC0]:[]).concat(R,after?[CC0]:[]);
+const cw=seq.length>1?(ix(seq[1])-ix(seq[0])+6)%6===1:true;s.loop={cw,via:cw?'Town Hall':'Museum'};
+const np=before&&after?P.slice(0,i).concat(P.slice(k+2)):before?P.slice(0,i):after?P.slice(k+1):[];s.path=np;if(np.length<2)s.ccOnly=1;break;}});}
+S.nCC=S.filter(s=>s.ccOnly).length;for(let i=S.length-1;i>=0;i--)if(S[i].ccOnly)S.splice(i,1);
 // a rare pattern running against the busier flow on the same track stops where the clash starts
 const flow=new Map();S.forEach(s=>{for(let i=1;i<s.path.length;i++){const k=s.path[i-1]+'>'+s.path[i];flow.set(k,(flow.get(k)||0)+s.n);}});
-S.forEach(s=>{for(let i=1;i<s.path.length;i++){const u=s.path[i-1],w=s.path[i];if((flow.get(w+'>'+u)||0)>(flow.get(u+'>'+w)||0)){if(i>=2)s.path=s.path.slice(0,i);break;}}});}
+// a pattern running against the busier flow for a short stretch gets its own copy of those stations, so it carries on;
+// a long clash (a whole line backwards) still stops where the clash starts
+const against=(u,w)=>(flow.get(w+'>'+u)||0)>(flow.get(u+'>'+w)||0);
+S.forEach(s=>{const P=s.path;for(let i=1;i<P.length;i++){if(!against(P[i-1],P[i]))continue;let j=i;while(j<P.length&&against(P[j-1],P[j]))j++;
+if(j-i<=3&&j<P.length-1&&i>=2){s.path=P.slice(0,i).concat(P.slice(i,j).map(n=>n+3000),P.slice(j));}else if(i>=2)s.path=P.slice(0,i);else if(j<P.length)s.path=P.slice(j-1);else s.drop=1;break;}});}
+S.nDrop=S.filter(s=>s.drop).length;for(let i=S.length-1;i>=0;i--)if(S[i].drop)S.splice(i,1);
 {const sp=SPLIT[L.k];if(sp){const at=L.st.indexOf(sp.at),side=new Set(sp.side.map(n=>L.st.indexOf(n)));const br=new Set((sp.branch||[]).map(n=>L.st.indexOf(n)));S.forEach(s=>{const P=s.path,isB=i=>side.has(P[i-1])||side.has(P[i+1]),hs=P.map((n,i)=>n===at?i:-1).filter(i=>i>=0);
 s.path=P.map((n,i)=>{if(n===at)return isB(i)?n+2000:n;if(br.has(n)&&hs.length){const h=hs.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a);return isB(h)?n+2000:n;}return n;});});}}
 {const rep=x=>x.path.length-new Set(x.path).size;const cs=S.reduce((a,b)=>rep(b)>rep(a)?b:a);
@@ -314,26 +331,32 @@ const copies=n=>Object.keys(pos).map(Number).filter(k=>k%1000===n).sort((a,b)=>p
 S.forEach(s=>{let P=-1;s.path=s.path.map((n,i)=>{const cp=copies(n);let id=n;
 if(cp.length>1){if(P>=0)id=cp.find(k=>pos[k]>P)??cp[cp.length-1];else{const nx=s.path.slice(i+1).find(z=>copies(z).length===1&&pos[copies(z)[0]]!=null);const Q=nx!=null?pos[copies(nx)[0]]:1e9;id=[...cp].reverse().find(k=>pos[k]<Q)??cp[0];}}
 else if(cp.length===1)id=cp[0];if(pos[id]!=null)P=pos[id];return id;});});}}
+if(S.nCC)$('meta').textContent=$('meta').textContent.replace(/^\d+/,S.length)+' '+S.nCC+' trip'+(S.nCC>1?'s that only run':' that only runs')+' round the City Circle '+(S.nCC>1?'are':'is')+' in the Grid view.';
+if(S.nDrop)$('meta').textContent=S.length+' stopping patterns drawn in this direction, read left to right. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
+if(!S.length)return;
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);
 const N=S.length;DIA.GAP=N>16?8:N>10?9:10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
 const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...used].map(n=>textW(L.st[n%1000],800)))*.71+14);
-const {X,Y,E,below,loopN}=diaLayout(L,S,BW,LH,n=>textW(L.st[n%1000],800)*.71);
+const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
 // fixed row for every pattern: patterns heading to upper branches sit higher
-S.forEach(s=>{const ys=s.path.filter(x=>x in Y).map(x=>Y[x]);s.key=ys.reduce((a,b)=>a+b,0)/ys.length;});
+S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
 const byRank=[...S].sort((a,b)=>a.key-b.key||b.n-a.n);byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=shade(c,SHADES[i%SHADES.length]);});
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
+// every gap stays one line wide: side sections and links keep the main line's spacing, empty rows included
+{const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP);}
+const {X,Y,E,below,loopN}=LAY;
 const laneOf=n=>Y[n]!==0&&!loopN.has(n)?Math.round(Y[n]):null,LR=new Map();
 byRank.forEach(s=>s.path.forEach(n=>{const k=laneOf(n);if(k==null)return;if(!LR.has(k))LR.set(k,[]);if(!LR.get(k).includes(s))LR.get(k).push(s);}));
-const offY=(s,y)=>{const r=LR.get(Math.round(y));if(!r)return s.off;const i=r.indexOf(s);return i<0?s.off:((r.length-1)/2-i)*DIA.GAP;};
+const offY=(s,y)=>{const r=LR.get(Math.round(y));if(!r||!r.includes(s))return s.off;const o=r.map(t=>t.off);return s.off-(Math.max(...o)+Math.min(...o))/2;};
 const offAt=(s,n)=>laneOf(n)==null?s.off:offY(s,Y[n]);
 const canon=new Map();for(const [k,e] of E){if(!e.pts)continue;let P=e.pts.map(p=>p.n!=null?[X[p.n],Y[p.n]]:[p.x,p.y]);let st=e.pts[0].n;const z=P[P.length-1];if(!e.loop&&(P[0][0]>z[0]+.1||(Math.abs(P[0][0]-z[0])<=.1&&P[0][1]>z[1]))){P=P.reverse();st=e.pts[e.pts.length-1].n;}canon.set(k,{P,st});}
 S.forEach(s=>{s.line=[];s.at={};for(let q=1;q<s.path.length;q++){const u=s.path[q-1],w=s.path[q],g=canon.get(ek(u,w));if(!g)continue;
 const e=E.get(ek(u,w));let op;
 if(e.cn){const lst=on.get(ek(u,w)),k=lst.length,ou=offAt(s,u),ow=offAt(s,w);op=[[X[u],Y[u]-ou]];
-const cAt=n=>e.cn.find(c=>c.n===n);const col=(c)=>{const up=c.ly<Y[c.n];const ord=[...lst].sort((a,b)=>up?a.rank-b.rank:b.rank-a.rank);const i=ord.indexOf(s);return{x:c.cx.x+c.h*i*DIA.GAP,i};};
+const cAt=n=>e.cn.find(c=>c.n===n);const col=(c)=>{const up=c.ly<Y[c.n],ob=lst.map(t=>t.off),hi=Math.max(...ob),lo=Math.min(...ob),dist=up?hi-s.off:s.off-lo;return{x:c.cx.x+c.h*dist,d:dist,sp:hi-lo};};
 const cu=cAt(u),cw=cAt(w);
-if(cu){const {x,i}=col(cu);op.push([x,Y[u]-ou,6+i*DIA.GAP],[x,cu.ly-offY(s,cu.ly),6+(k-1-i)*DIA.GAP]);}
-if(cw){const {x,i}=col(cw);op.push([x,cw.ly-offY(s,cw.ly),6+(k-1-i)*DIA.GAP],[x,Y[w]-ow,6+i*DIA.GAP]);}
+if(cu){const {x,d,sp}=col(cu);op.push([x,Y[u]-ou,DIA.R+d],[x,cu.ly-offY(s,cu.ly),DIA.R+sp-d]);}
+if(cw){const {x,d,sp}=col(cw);op.push([x,cw.ly-offY(s,cw.ly),DIA.R+sp-d],[x,Y[w]-ow,DIA.R+d]);}
 op.push([X[w],Y[w]-ow]);}
 else{const lu=laneOf(u),lw2=laneOf(w);op=offsetPoly(g.P,lu!=null&&lu===lw2?offY(s,Y[u]):s.off);if(g.st!==u)op=op.reverse();}
 if(!s.line.length){s.line.push(...op);s.at[u]=op[0];}
@@ -342,10 +365,30 @@ else{const m=n>1?meet(s.line[n-2],a,op[0],op[1]):null;if(m&&Math.hypot(m[0]-a[0]
 if(!(u in s.at))s.at[u]=op[0];s.at[w]=op[op.length-1];}});
 const nodes=[...used].filter(n=>n in X);
 // svg size
-const all=[];S.forEach(s=>all.push(...s.line));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
+// "continues as" tags where patterns start or finish at Central
+const topCodes=m=>{const t={};let sum=0;for(const k in m){const c2=k.split('|')[0];t[c2]=(t[c2]||0)+m[k];sum+=m[k];}return Object.keys(t).filter(c2=>t[c2]>=sum*.2).sort((a,b)=>t[b]-t[a]);};
+const topVia=m=>{const t={};for(const k in m){const v=k.split('|')[1];t[v]=(t[v]||0)+m[k];}return Object.keys(t).sort((a,b)=>t[b]-t[a])[0];};
+const TG=new Map();if(CC0>=0)S.forEach(s=>{if(s.line.length<2)return;const h=s.p[5]||{n:[{},{}],p:[{},{}]},nx=h.n[s.o]||{},pv=h.p[s.o]||{};
+const first=s.path[0]%1000===CC0,last=s.path[s.path.length-1]%1000===CC0;
+const add=(side,via,m,pt)=>{if(!via)return;const k=side+'|'+Math.round(pt[0])+'|'+via;if(!TG.has(k))TG.set(k,{side,via,m:{},x:pt[0],ys:[],ss:[]});const t=TG.get(k);t.ys.push(pt[1]);t.ss.push(s);for(const q in m){if(q.split('|')[1]!==via)continue;const c2=q.split('|')[0];t.m[c2]=(t.m[c2]||0)+m[q];}};
+if(last&&(s.loop||Object.keys(nx).length))add(1,s.loop&&!first?s.loop.via:(topVia(nx)||(s.loop&&s.loop.via)),nx,s.line[s.line.length-1]);
+if(first&&(s.loop||Object.keys(pv).length))add(-1,s.loop?s.loop.via:topVia(pv),pv,s.line[0]);});
+TG.forEach(t=>{const e=Object.entries(t.m).sort((a,b)=>b[1]-a[1]),sum=e.reduce((a,q)=>a+q[1],0);t.codes=e.filter(q=>q[1]>=sum*.15).map(q=>q[0]);});
+const TAGS=[...TG.values()].sort((a,b)=>Math.min(...a.ys)-Math.min(...b.ys)),TBOX=[],lastY={};
+TAGS.forEach(t=>{const bx=t.x+t.side*32,y0=Math.min(...t.ys),y1=Math.max(...t.ys),key=t.side+'|'+Math.round(bx);
+const parts=t.side>0?[{t:'City Circle via '+t.via},...(t.codes.length?[{t:'→'},...t.codes.map(c2=>({c:c2}))]:[])]:[...t.codes.map(c2=>({c:c2})),...(t.codes.length?[{t:'→'}]:[]),{t:'City Circle via '+t.via}];
+parts.forEach(q=>q.w=q.c?textW(q.c,800)*.85+12:textW(q.t,400)+2);const W=parts.reduce((a,q)=>a+q.w+5,0)-5;
+let ly=Math.max((y0+y1)/2,(lastY[key]||-1e9)+18);lastY[key]=ly;const lx=t.side>0?bx+9:bx-9-W;
+Object.assign(t,{bx,y0,y1,ly,lx,parts,W});
+// if the tag or its bracket would sit on top of other patterns, move it below the diagram and name the patterns instead
+const hits=(x0,y0b,x1,y1b)=>S.some(o=>!t.ss.includes(o)&&o.line.some((p2,i)=>i>0&&Math.max(p2[0],o.line[i-1][0])>=x0&&Math.min(p2[0],o.line[i-1][0])<=x1&&Math.max(p2[1],o.line[i-1][1])>=y0b&&Math.min(p2[1],o.line[i-1][1])<=y1b));
+if(hits(lx,ly-9,lx+W,ly+9)||hits(bx-1,y0-4,bx+1,y1+4)){t.below=1;const nos=t.ss.map(q=>q.no).sort((a,b)=>a-b);t.parts=[{t:nos.join(', ')+':'},...t.parts];t.parts[0].w=textW(t.parts[0].t,400)+6;t.W=t.parts.reduce((a,q)=>a+q.w+5,0)-5;
+let bot=-1e9;S.forEach(o=>o.line.forEach(p2=>{if(Math.abs(p2[0]-t.x)<t.W+60)bot=Math.max(bot,p2[1]);}));const k2='below|'+Math.round(t.x);t.lead=!(k2 in lastY);t.ly=Math.max(bot+30,(lastY[k2]||-1e9)+20);lastY[k2]=t.ly;t.top=bot+8;t.lx=t.x-t.W/2;}
+TBOX.push([t.lx,t.ly-9,t.lx+t.W,t.ly+9]);});
+const all=[];S.forEach(s=>all.push(...s.line));TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
 const x0=Math.min(...all.map(p=>p[0]))-40,y0=Math.min(...all.map(p=>p[1]))-16,x1=Math.max(...all.map(p=>p[0]))+40,y1=Math.max(...all.map(p=>p[1]))+16;
 const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);
-const setHi=j0=>{const j=j0!=null?j0:(sel>=0&&S.some(s=>s.j===sel)?sel:null);svg.classList.toggle('focus',j!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',+g.dataset.j===j));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',+b.dataset.j===j));};
+const setHi=j0=>{const keep=sel>=0&&S.some(s=>s.j===sel)?sel:null,on=j=>j===j0||j===keep;svg.classList.toggle('focus',j0!=null||keep!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',on(+g.dataset.j)));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',on(+b.dataset.j)));};
 const open=s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===s.o)?s.o:1-s.o;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});};
 const tip=$('tip');
 // station bands behind the patterns
@@ -364,18 +407,29 @@ el('rect',{x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,
 el('text',{x:cx,y:cy+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-2.5)+'px;font-weight:800;fill:#fff;pointer-events:none'},g).textContent=s.no;});
 const hit=el('path',{d,fill:'none',stroke:'transparent','stroke-width':DIA.GAP,style:'cursor:pointer'},g);
 hit.addEventListener('pointerenter',()=>setHi(s.j));hit.addEventListener('pointerleave',()=>{setHi(null);tip.style.display='none';});
-hit.addEventListener('pointermove',e=>{const a=L.st[s.path[0]%1000],b=L.st[s.path[s.path.length-1]%1000];tip.innerHTML='<b>'+s.no+' · '+a+' to '+b+'</b><br>Stops at '+s.p[0].length+' stations · '+s.n.toLocaleString()+' services<br><span style="opacity:.75">Click for the timetable</span>';tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';});
+hit.addEventListener('pointermove',e=>{const a=L.st[s.ends[0]%1000],b=L.st[s.ends[1]%1000];tip.innerHTML='<b>'+s.no+' · '+a+' to '+b+'</b><br>Stops at '+s.p[0].length+' stations · '+s.n.toLocaleString()+' services<br><span style="opacity:.75">Click for the timetable</span>';tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';});
 hit.addEventListener('click',()=>open(s));});
+TAGS.forEach(t=>{const g=el('g',{style:'pointer-events:none'},svg);
+if(t.below&&t.lead)el('path',{d:'M'+t.x+' '+t.top+'V'+(t.ly-11),fill:'none','stroke-width':1.3,'stroke-dasharray':'3 3',style:'stroke:var(--muted)'},g);
+else if(!t.below)el('path',{d:'M'+(t.bx-t.side*5)+' '+(t.y0-4)+'H'+t.bx+'V'+(t.y1+4)+'H'+(t.bx-t.side*5)+'M'+t.bx+' '+t.ly+'H'+(t.side>0?t.lx-3:t.lx+t.W+3),fill:'none','stroke-width':1.3,style:'stroke:var(--muted)'},g);
+let x=t.lx;t.parts.forEach(q=>{if(q.c){el('rect',{x,y:t.ly-8,width:q.w,height:16,rx:8,fill:col(q.c)},g);el('text',{x:x+q.w/2,y:t.ly+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:10.5px;font-weight:800;fill:#fff'},g).textContent=q.c;}
+else el('text',{x,y:t.ly+.5,'dominant-baseline':'central',style:'font-size:12px;fill:var(--ink)'},g).textContent=q.t;x+=q.w+5;});});
 // station names, angled
 nodes.forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const dn=below.has(n);
 const x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1]))+DIA.GAP/2+7:Math.min(...P.map(p=>p[1]))-DIA.GAP/2-7;
 const big=term.has(n);el('text',{x,y,transform:'rotate('+(dn?45:-45)+' '+x+' '+y+')','dominant-baseline':'central',style:'font-size:12.5px;fill:var(--ink);pointer-events:none'+(big?';font-weight:800':'')},svg).textContent=L.st[n%1000];});
 // legend
 S.forEach(s=>{const b=document.createElement('button');b.dataset.j=s.j;if(s.j===sel)b.setAttribute('aria-pressed','true');
-b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span><b>'+L.st[s.path[0]%1000]+' to '+L.st[s.path[s.path.length-1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services</small></span>';
+b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span><b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services</small></span>';
 b.onmouseenter=()=>setHi(s.j);b.onmouseleave=()=>setHi(null);b.onclick=()=>open(s);lg.appendChild(b);});
 setHi(null);svg.addEventListener('click',e=>{if(e.target===svg&&sel>=0){sel=-1;$('tt').hidden=true;drawDia();}});}
 
+// lines split into separate pages (services that never run on the same days)
+const PAGES={T4:[['ESR','T4 ESR',['Martin Place','Kings Cross','Edgecliff','Bondi Junction']],['CC','T4 City Circle',['Museum','St James','Circular Quay']]]};
+const pageSel={};
+function pageOf(L,j){const pg=PAGES[L.k];if(!pg)return null;const nm=new Set((L.p[j][4]||L.p[j][0]).map(i=>L.st[i]));const hit=pg.filter(q=>q[2].some(n=>nm.has(n))).map(q=>q[0]);return hit.length?hit:pg.map(q=>q[0]);}
+function pagesUI(){const L=D[cur],pg=PAGES[L&&L.k],box=$('pages');box.innerHTML='';box.hidden=!pg;if(!pg)return;if(!pageSel[L.k])pageSel[L.k]=pg[0][0];
+pg.forEach(([id,lab])=>{const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',pageSel[L.k]===id);b.onclick=()=>{pageSel[L.k]=id;sel=-1;$('tt').hidden=true;draw();};box.appendChild(b);});}
 function tt(){
 const L=D[cur],p=L.p[sel];if(!p){$('tt').hidden=true;return;}$('tt').hidden=false;
 const a=L.st[p[0][0]],b=L.st[p[0][p[0].length-1]];
