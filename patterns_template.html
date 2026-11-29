@@ -161,8 +161,8 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 const COL={CCN:'#D11F2F',BMT:'#F99D1C',SCO:'#005AA3',SHL:'#84B817',HUN:'#833134',T1:'#F99D1C',T2:'#0098CD',T3:'#F37021',T4:'#005AA3',T5:'#C4258F',T6:'#7D3F21',T7:'#6F818E',T8:'#00954C',T9:'#D11F2F',F1:'#00774B',F2:'#144734',F3:'#648C3C',F4:'#BFD730',F5:'#286142',F6:'#00AB51',F7:'#00B189',F8:'#55622B',F9:'#65B32E',F10:'#5AB031'};
 const col=k=>COL[k]||'#3F7F86';
 const MODES=[['I','Intercity'],['T','Sydney Trains'],['F','Ferries']];let ALL=null,mode='I',D=[];
-const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle'};
-const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle'};
+const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle',T1:'Towards Emu Plains or Richmond'};
+const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra'};
 const THRU={CCN:[[2,3]],SCO:[[0,1],[1,2],[2,3]],HUN:[[0,1]]};
 const RH=24,CW=34,HH=34,SH=28,NS='http://www.w3.org/2000/svg';
 let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,byRoute=false,showRare=false;
@@ -353,7 +353,7 @@ const db=Q.db||document.createElement('div');db.innerHTML='';if(Q.db)dirNames(L)
 let v;if(Q.pool)v=Q.pool;else{const sr=showRare;showRare=true;v=visible(L).v;showRare=sr;}
 const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>L.p[j][1+oF(j)];
 const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.max(3,allN*0.01);
-const also=new Set();if(['SCO','T4'].includes(L.k)){const uses=(j,nm)=>(L.p[j][4]||L.p[j][0]).some(i=>nm.includes(L.st[i]));for(const nm of [['Martin Place']]){const c2=pool.filter(j=>uses(j,nm)).sort((a,b)=>cnt(b)-cnt(a));if(c2.length)also.add(c2[0]);}}
+const also=new Set();if(L.k==='T1'){const op=L.st.indexOf('Olympic Park');pool.forEach(j=>{if(op>=0&&(L.p[j][4]||L.p[j][0]).includes(op))also.add(j);});}if(['SCO','T4'].includes(L.k)){const uses=(j,nm)=>(L.p[j][4]||L.p[j][0]).some(i=>nm.includes(L.st[i]));for(const nm of [['Martin Place']]){const c2=pool.filter(j=>uses(j,nm)).sort((a,b)=>cnt(b)-cnt(a));if(c2.length)also.add(c2[0]);}}
 const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>Q.showRare||regD(j)||j===Q.sel||also.has(j));
 const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(Q.showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',Q.showRare&&rareN>0);
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);

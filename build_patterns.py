@@ -34,37 +34,6 @@ log('trips',len(seq))
 def mins(t): h,m,_=t.split(':'); return int(h)*60+int(m)
 SN=lambda t: routes[trips[t]['route_id']]['route_short_name']
 
-# ---------- join trips the feed splits in two (same train/ferry, same line) ----------
-byblock=collections.defaultdict(list)
-for t,r in trips.items():
-    if r.get('block_id') and t in seq: byblock[(r['block_id'],r['service_id'])].append(t)
-merged=0
-for ts in byblock.values():
-    ts.sort(key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
-    for a,b in zip(ts,ts[1:]):
-        if a in seq and b in seq and len(seq[a])>1 and len(seq[b])>1:
-            A,B=seq[a],seq[b]
-            if A[-1][1]==B[0][1] and 0<=mins(B[0][3])-mins(A[-1][2])<=2 and B[1][1]!=A[-2][1] and SN(a)==SN(b):
-                seq[b]=A[:-1]+[(A[-1][0],A[-1][1],A[-1][2],B[0][3])]+B[1:]; del seq[a]; merged+=1
-log('joined split trips',merged)
-
-# ---------- which line a train continues as after the City Circle (same train, next trip in its block) ----------
-CC_VIA={'Town Hall','Museum'}
-NXT={};PRV={}
-for ts in byblock.values():
-    ts=sorted([t for t in ts if t in seq],key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
-    for a,b in zip(ts,ts[1:]):
-        A,B=seq[a],seq[b]
-        if A[-1][1]!='Central' or B[0][1]!='Central': continue
-        if not 0<=mins(B[0][3] or B[0][2])-mins(A[-1][2] or A[-1][3])<=20: continue
-        via=None
-        core={'St James','Circular Quay'}
-        if not (any(x[1] in core for x in B[:7]) or any(x[1] in core for x in A[-7:])): continue
-        if len(B)>1 and B[1][1] in CC_VIA: via=B[1][1]
-        elif len(A)>1 and A[-2][1] in CC_VIA: via='Town Hall' if A[-2][1]=='Museum' else 'Museum'
-        if via: NXT[a]=(SN(b),via); PRV[b]=(SN(a),via)
-log('City Circle hand-overs',len(NXT))
-
 # ---------- calendar ----------
 cal={r['service_id']:r for r in rows('calendar.txt')}
 cd=collections.defaultdict(dict)
@@ -95,6 +64,51 @@ def label(ds):
     if ds[0]-FEED[0]>dt.timedelta(6): l+=f" from {ds[0].day} {ds[0].strftime('%b')}"
     if FEED[1]-ds[-1]>dt.timedelta(6): l+=f" until {ds[-1].day} {ds[-1].strftime('%b')}"
     return l
+
+# ---------- join trips the feed splits in two (same train/ferry, same line) ----------
+byblock=collections.defaultdict(list)
+for t,r in trips.items():
+    if r.get('block_id') and t in seq: byblock[(r['block_id'],r['service_id'])].append(t)
+# the feed can give the two halves of one train different service-id variants (e.g. 'X+7' and 'X#1+7'),
+# so match halves by block alone, provided they run on at least one common day
+TDAYS={}
+def tdays(t): return TDAYS[t] if t in TDAYS else days(trips[t]['service_id'])
+blk=collections.defaultdict(list)
+for t,r in trips.items():
+    if r.get('block_id') and t in seq: blk[r['block_id']].append(t)
+merged=0
+for ts in blk.values():
+    ts.sort(key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
+    for a in ts:
+        if a not in seq or len(seq[a])<2: continue
+        A=seq[a]
+        for b in ts:
+            if b==a or b not in seq or len(seq[b])<2: continue
+            B=seq[b]
+            if A[-1][1]==B[0][1] and 0<=mins(B[0][3])-mins(A[-1][2])<=2 and B[1][1]!=A[-2][1] and SN(a)==SN(b):
+                common=tdays(a)&tdays(b)
+                if not common: continue
+                seq[b]=A[:-1]+[(A[-1][0],A[-1][1],A[-1][2],B[0][3])]+B[1:]; del seq[a]; merged+=1
+                if common!=tdays(b): TDAYS[b]=common
+                break
+log('joined split trips',merged)
+
+# ---------- which line a train continues as after the City Circle (same train, next trip in its block) ----------
+CC_VIA={'Town Hall','Museum'}
+NXT={};PRV={}
+for ts in byblock.values():
+    ts=sorted([t for t in ts if t in seq],key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
+    for a,b in zip(ts,ts[1:]):
+        A,B=seq[a],seq[b]
+        if A[-1][1]!='Central' or B[0][1]!='Central': continue
+        if not 0<=mins(B[0][3] or B[0][2])-mins(A[-1][2] or A[-1][3])<=20: continue
+        via=None
+        core={'St James','Circular Quay'}
+        if not (any(x[1] in core for x in B[:7]) or any(x[1] in core for x in A[-7:])): continue
+        if len(B)>1 and B[1][1] in CC_VIA: via=B[1][1]
+        elif len(A)>1 and A[-2][1] in CC_VIA: via='Town Hall' if A[-2][1]=='Museum' else 'Museum'
+        if via: NXT[a]=(SN(b),via); PRV[b]=(SN(a),via)
+log('City Circle hand-overs',len(NXT))
 
 # ---------- exact days each run operates: a bitmask over the feed period, shared between runs ----------
 import base64
@@ -199,6 +213,11 @@ def build(tlist,phys,fixed=None,gnb=None):
                 else: nr.append(p)
             rest=nr
         for p in rest: orient[p]=0
+        if fixed_key in ORDER:
+            rk=ORDER[fixed_key]
+            for p in ps:
+                e=[x for x in p if x in rk]
+                if len(e)>=2 and rk[e[0]]!=rk[e[-1]]: orient[p]=0 if rk[e[0]]<rk[e[-1]] else 1
         opc=sorted([(p if orient[p]==0 else p[::-1],pats[p]) for p in ps],key=lambda x:-x[1])
         lay=dd(max(opc,key=lambda x:x[1]*len(set(x[0])))[0]); allst=set(s for p,_ in opc for s in p); changed=True
         while changed and len(lay)<len(allst):
@@ -246,7 +265,7 @@ def build(tlist,phys,fixed=None,gnb=None):
     for t in tlist:
         l=seq[t]; names=tuple(x[1] for x in l); ids=[idx[n] for n in names]; tm=[mins(x[3] or x[2]) for x in l]
         o=orient[names]; e=Pt.setdefault(tuple(sorted(set(ids))),{'c':[0,0],'path':None,'runs':{}})
-        ds=days(trips[t]['service_id']); e['c'][o]+=len(ds); e.setdefault('dd',[set(),set()])[o].update(ds)
+        ds=tdays(t); e['c'][o]+=len(ds); e.setdefault('dd',[set(),set()])[o].update(ds)
         if o==0 and e['path'] is None: e['path']=ids
         e['runs'].setdefault((o,tuple(ids),tuple(tm)),set()).update(ds)
         for D,key in (('nx',NXT),('pv',PRV)):
@@ -322,6 +341,16 @@ def trackgraph(phys,keep=None):
         if frozenset((a,b)) in KEEP: continue
         if alt(a,b,1.2*dist(a,b)+0.3): nb[a].discard(b); nb[b].discard(a)
     return nb
+# lines whose direction is fixed by hand: rank along the line, direction 0 runs from low to high
+def _sp(x): return [y.strip() for y in x.split(',')]
+def _rank(main,branches=(),beside=()):
+    r={n:float(i) for i,n in enumerate(main)}
+    for at,names in branches:
+        for j,n in enumerate(names): r[n]=r[at]+0.1+0.01*j
+    for n,near in beside: r[n]=r[near]+0.5
+    return r
+ORDER={'T1':_rank(_sp('Berowra, Mount Kuring-gai, Mount Colah, Asquith, Hornsby, Waitara, Wahroonga, Warrawee, Turramurra, Pymble, Gordon, Killara, Lindfield, Roseville, Chatswood, Artarmon, St Leonards, Wollstonecraft, Waverton, North Sydney, Milsons Point, Wynyard, Town Hall, Central, Redfern, Macdonaldtown, Newtown, Stanmore, Petersham, Lewisham, Summer Hill, Ashfield, Croydon, Burwood, Strathfield, Homebush, Flemington, Lidcombe, Auburn, Clyde, Granville, Harris Park, Parramatta, Westmead, Wentworthville, Pendle Hill, Toongabbie, Seven Hills, Blacktown, Doonside, Rooty Hill, Mount Druitt, St Marys, Werrington, Kingswood, Penrith, Emu Plains'),
+    [('Blacktown',_sp('Marayong, Quakers Hill, Schofields, Riverstone, Vineyard, Mulgrave, Windsor, Clarendon, East Richmond, Richmond'))],[('Olympic Park','Lidcombe')])}
 groups=collections.defaultdict(list)
 for t in seq:
     r=routes[trips[t]['route_id']]; groups[(want[r['route_id']],r['route_short_name'],r['route_long_name'])].append(t)
@@ -356,7 +385,7 @@ SEC=lambda k,t:[s for x,l in IC[k] if x==t for s in l]
 HN=SEC('CCN','Hornsby – Newcastle'); NS=SEC('CCN','North Shore'); ILL=SEC('SCO','Central – Waterfall')+SEC('SCO','Illawarra')
 BMT=[s for _,l in IC['BMT'] for s in l]; SHL=[s for _,l in IC['SHL'] for s in l]
 B={
-'T1':[['North Shore Line','Berowra to Central via Gordon',BER+NSH],['Western Line','Central to Emu Plains',WT+EMU],['Richmond Line','Central to Richmond via Blacktown',WT+RICH]],
+'T1':[['North Shore Line','Berowra to Central via Gordon',BER+NSH],['Western Line','Central to Emu Plains',[x for x in WT+EMU if x!='Olympic Park']],['Richmond Line','Central to Richmond via Blacktown',[x for x in WT+RICH if x!='Olympic Park']],['Olympic Park','Olympic Park to Penrith or Richmond',['Olympic Park']]],
 'T2':[['Leppington Line','City Circle to Leppington via Granville',CC+IW+SW+['Edmondson Park','Leppington']],['Parramatta Line','City Circle to Parramatta via the Inner West',CC+IW+['Harris Park','Parramatta']],['Macarthur extras','Glenfield to Macarthur',MAC]],
 'T4':[['Cronulla Line','Bondi Junction to Cronulla',T4S+sp('Kirrawee, Gymea, Miranda, Caringbah, Woolooware, Cronulla')],['Illawarra Line','Bondi Junction to Waterfall',T4S+sp('Loftus, Engadine, Heathcote, Waterfall')]],
 'T5':[['Cumberland Line','Richmond to Leppington via Parramatta',RICH+W5+['Harris Park']+SW+['Edmondson Park','Leppington']],['Macarthur shuttle','Leppington or Glenfield to Macarthur',['Leppington','Edmondson Park']+MAC],['Penrith extras','Penrith to Parramatta',EMU[:-1]+W5]],
