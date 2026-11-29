@@ -120,6 +120,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .jpfl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
 .jpfl select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;max-width:300px}
 #jpdw{background:var(--bg);border-top:2px solid var(--ink)}
+.jpf select,.jpfl select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238A949D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
 #jpdw #jplg{padding:0 6px 6px}
 </style></head><body><main>
 <p style="margin:0 0 10px"><a href="map.html" style="color:var(--muted);font-weight:600;text-decoration:none">Network map →</a></p>
@@ -399,7 +400,7 @@ const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...u
 const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
 // fixed row for every pattern: patterns heading to upper branches sit higher
 S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
-const byRank=[...S].sort((a,b)=>a.key-b.key||b.n-a.n);byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=shade(c,SHADES[i%SHADES.length]);});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
+const byRank=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n));byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=shade(c,SHADES[i%SHADES.length]);});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
 // every gap stays one line wide: side sections and links keep the main line's spacing, empty rows included
 {const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP);}
@@ -560,7 +561,8 @@ g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab});g.lines.set(L.k,(g.lin
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];g.skip=new Set(g.path).size-g.stops.length;
 g.name=g.skip?'Stops at '+g.stops.length+', skips '+g.skip:g.stops.length===2?'Non-stop':'All stations';});
-out.sort((a,b)=>(b.reg-a.reg)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
+const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
+out.sort((a,b)=>li(a.line)-li(b.line)||(b.reg-a.reg)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
 if(!A||!B){const v=(!A?$('jpa'):$('jpb')).value.trim(),lv=v.toLowerCase(),sug=JN.filter(n=>n.toLowerCase().includes(lv)).slice(0,8);
 box.innerHTML='<p class="meta">No station called “'+esc(v)+'”.'+(sug.length&&lv?' Did you mean '+sug.map(esc).join(', ')+'?':' Pick a name from the list.')+'</p>';return;}
@@ -576,30 +578,31 @@ if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+
 const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
 if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;
 const mids=orderOf(G.map(g=>g.path)).filter(n=>n!==A&&n!==B);
+const used=new Set(F.flatMap(g=>g.stops)),hid=new Set(),runs=new Map();
+F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j-i>=3){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
+F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));
 const opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
-box.innerHTML='<div class="jpfl"><label>Stopping pattern<select id="jpp">'+opt(-1,'All patterns ('+F.length+')',jsel<0)+F.map(g=>opt(G.indexOf(g),g.no+' · '+g.name+' · '+g.runs.length+' run'+(g.runs.length>1?'s':''),G.indexOf(g)===jsel)).join('')+'</select></label>'
-+'<label>Must stop at<select id="jps1">'+opt('','Any station',!JR.stop)+mids.map(n=>opt(n,n,n===JR.stop)).join('')+'</select></label>'
+box.innerHTML='<div class="jpfl"><label>Must stop at<select id="jps1">'+opt('','Any station',!JR.stop)+mids.map(n=>opt(n,n,n===JR.stop)).join('')+'</select></label>'
 +'<label>Must run through without stopping at<select id="jps2">'+opt('','Any station',!JR.skip)+mids.map(n=>opt(n,n,n===JR.skip)).join('')+'</select></label></div>'
 +'<p class="meta" id="jpm"></p><div class="view" id="jpv" role="group" aria-label="View"><button data-v="d" aria-pressed="'+(jview==='d')+'">Line diagram</button><button data-v="g" aria-pressed="'+(jview==='g')+'">Grid</button></div><div id="jpbody"></div>'
 +'<h3 id="jpth"></h3><div class="tw dep"><table id="jpt"></table></div><div class="ctl" id="jpmore"></div><div id="jpsw2" hidden><h3 id="jpsh"></h3><div class="tw"><table id="jpst"></table></div></div>';
-$('jpp').onchange=e=>{jsel=+e.target.value;jpDraw();};
 $('jps1').onchange=e=>{JR.stop=e.target.value;jpDraw();};$('jps2').onchange=e=>{JR.skip=e.target.value;jpDraw();};
 document.querySelectorAll('#jpv button').forEach(b=>b.onclick=()=>{jview=b.dataset.v;jpDraw();});
 const nRuns=F.reduce((s,g)=>s+g.runs.length,0),rare=F.filter(g=>!g.reg).length;
-$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+' to '+B+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':''):'No stopping pattern matches those stations. Change the filters above.');
+$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+' to '+B+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>a+' to '+b+' ('+n+' stations)').join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
 if(!F.length){$('jpv').hidden=true;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
 const pick=k=>{jsel=jsel===k?-1:k;JR.all=false;jpDraw();};
 if(jview==='d'){let ok=true;try{jpDia(F,pick);}catch(e){ok=false;}if(!ok){jview='g';return jpDraw();}}else jpGrid(F,pick);
 jpTable(F);}
 function jpDia(F,pick){const {G}=JR,body=$('jpbody');body.innerHTML='<div id="jpdw"><div id="jpdia"></div><div id="jplg"></div></div>';
-const rowsN=orderOf(F.map(g=>g.path)),ix=new Map(rowsN.map((n,i)=>[n,i]));
-const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n=>ix.get(n)),g.runs.length,0,[],g.path.map(n=>ix.get(n)),undefined,[g.reg,g.reg]])};
+const rowsN=orderOf(F.map(g=>g.vpath)),ix=new Map(rowsN.map((n,i)=>[n,i]));
+const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n=>ix.get(n)),g.runs.length,0,[],g.vpath.map(n=>ix.get(n)),undefined,[g.reg,g.reg]])};
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
 colorOf:j=>jcol(F[j]),
 open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
 function jpGrid(F,pick){const {A,B,G}=JR,body=$('jpbody');
 body.innerHTML='<div class="key"><span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/></svg>Stops</span><span><svg width="22" height="16" aria-hidden="true"><line x1="11" y1="0" x2="11" y2="16" style="stroke:var(--ink)" stroke-width="3"/><line x1="7" y1="8" x2="15" y2="8" style="stroke:var(--ink)" stroke-width="1.5"/></svg>Passes without stopping</span><span><svg width="22" height="16" aria-hidden="true"><line x1="2" y1="8" x2="20" y2="8" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="3 3"/></svg>Takes another route</span></div><div class="jgrid"><div class="names" id="jpn"></div><div class="scroll" id="jps"></div></div><div class="jleg" id="jpl"></div>';
-const rowsN=orderOf(F.map(g=>g.path)),Y={};rowsN.forEach((n,i)=>Y[n]=HH+i*RH+RH/2);const H=HH+rowsN.length*RH+10;
+const rowsN=orderOf(F.map(g=>g.vpath)),Y={};rowsN.forEach((n,i)=>Y[n]=HH+i*RH+RH/2);const H=HH+rowsN.length*RH+10;
 const zebra=(svg,w)=>rowsN.forEach((n,i)=>{if(i%2)el('rect',{x:0,y:HH+i*RH,width:w,height:RH,style:'fill:var(--band);opacity:.6'},svg);});
 const s1=el('svg',{width:172,height:H},$('jpn'));zebra(s1,172);
 rowsN.forEach(n=>{el('text',{x:4,y:Y[n],'dominant-baseline':'central',style:'font-size:14px;fill:var(--ink)'+(n===A||n===B||n===JR.stop||n===JR.skip?';font-weight:800':'')},s1).textContent=n;});
@@ -608,13 +611,13 @@ F.forEach((g,k)=>{const gi=G.indexOf(g),c=jcol(g),x=k*CW+CW/2+4,stops=new Set(g.
 const gg=el('g',{class:'col'+(gi===jsel?' on':''),style:'cursor:pointer',tabindex:0,role:'button','aria-label':'Pattern '+g.no+', '+g.name+', '+g.runs.length+' runs'},s2);
 el('rect',{class:'bg',x:k*CW+4,y:0,width:CW,height:H,rx:4},gg);
 const w=g.no>9?20:16;el('rect',{x:x-w/2,y:HH/2-8,width:w,height:16,rx:8,fill:c},gg);el('text',{x,y:HH/2+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:10.5px;font-weight:800;fill:#fff'},gg).textContent=g.no;
-let hk=0;for(let q=1;q<g.path.length;q++){const u=g.path[q-1],v=g.path[q];if(u===v)continue;const y1=Y[u],y2=Y[v],lo=Math.min(y1,y2),hi=Math.max(y1,y2);
+let hk=0;for(let q=1;q<g.vpath.length;q++){const u=g.vpath[q-1],v=g.vpath[q];if(u===v)continue;const y1=Y[u],y2=Y[v],lo=Math.min(y1,y2),hi=Math.max(y1,y2);
 // straight through if nothing lies between, or another pattern shows the same track with those stations on it
 const mid=rowsN.filter(n=>Y[n]>lo&&Y[n]<hi).sort((a,b)=>(Y[a]-Y[b])*(y2>y1?1:-1));
-const thru=!mid.length||!ferry&&F.some(h=>{const P=h.path;for(let i=0;i<P.length;i++){if(P[i]!==u)continue;const s=P.slice(i+1,i+2+mid.length);if(s.length===mid.length+1&&s[mid.length]===v&&mid.every((n,t)=>s[t]===n))return true;}return false;});
+const thru=!mid.length||!ferry&&F.some(h=>{const P=h.vpath;for(let i=0;i<P.length;i++){if(P[i]!==u)continue;const s=P.slice(i+1,i+2+mid.length);if(s.length===mid.length+1&&s[mid.length]===v&&mid.every((n,t)=>s[t]===n))return true;}return false;});
 if(thru){el('line',{x1:x,x2:x,y1,y2,stroke:c,'stroke-width':3},gg);mid.forEach(n=>{if(!stops.has(n))el('line',{x1:x-4,x2:x+4,y1:Y[n],y2:Y[n],stroke:c,'stroke-width':1.5},gg);});}
 else{const o=(hk++%2?-11:11),sg=y2>y1?1:-1,rr=Math.min(8,Math.abs(y2-y1)/2);el('path',{d:'M'+x+' '+y1+'Q'+(x+o)+' '+y1+' '+(x+o)+' '+(y1+sg*rr)+'V'+(y2-sg*rr)+'Q'+(x+o)+' '+y2+' '+x+' '+y2,fill:'none',stroke:c,'stroke-width':2,'stroke-dasharray':'3 3','stroke-linecap':'round'},gg);}}
-g.path.forEach(n=>{if(!stops.has(n))el('line',{x1:x-4,x2:x+4,y1:Y[n],y2:Y[n],stroke:c,'stroke-width':1.5},gg);});
+g.vpath.forEach(n=>{if(!stops.has(n))el('line',{x1:x-4,x2:x+4,y1:Y[n],y2:Y[n],stroke:c,'stroke-width':1.5},gg);});
 g.stops.forEach(n=>el('circle',{cx:x,cy:Y[n],r:6,stroke:c,'stroke-width':2.5,style:'fill:var(--bg)'},gg));
 el('title',{},gg).textContent='Pattern '+g.no+': '+g.name+' · '+g.runs.length+' runs · typically '+dur(g.dur);
 gg.addEventListener('click',()=>pick(gi));gg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(gi);}});});
