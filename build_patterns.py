@@ -96,6 +96,16 @@ def label(ds):
     if FEED[1]-ds[-1]>dt.timedelta(6): l+=f" until {ds[-1].day} {ds[-1].strftime('%b')}"
     return l
 
+# ---------- exact days each run operates: a bitmask over the feed period, shared between runs ----------
+import base64
+DAYIDX={};DAYS=[]
+def dkey(ds):
+    n=(FEED[1]-FEED[0]).days+1; b=bytearray((n+7)//8)
+    for d in ds: o=(d-FEED[0]).days; b[o//8]|=1<<(o%8)
+    k=base64.b64encode(bytes(b)).decode()
+    if k not in DAYIDX: DAYIDX[k]=len(DAYS); DAYS.append(k)
+    return DAYIDX[k]
+
 # ---------- rare = does not run at least once a week for some 2-month stretch ----------
 def regular(ds,lo=None,hi=None):
     # not rare = runs at least once a week (Mon-Sun) for 2+ weeks in a row, and on more than 3 days in total
@@ -257,7 +267,7 @@ def build(tlist,phys,fixed=None,gnb=None):
     for e in Pt.values():
         if sum(e['c'])==0: continue
         path=e['path'] or list(reversed(next(iter(e['runs']))[1]))
-        runs=sorted([[d,list(i),list(m),label(s)] for (d,i,m),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
+        runs=sorted([[d,list(i),list(m),label(s),dkey(s)] for (d,i,m),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
         pl.append([path,e['c'][0],e['c'][1],runs,{'n':e.get('nx',[{},{}]),'p':e.get('pv',[{},{}])},[regular(x,LO,HI) for x in e.get('dd',[set(),set()])]])
     pl.sort(key=lambda p:-(p[1]+p[2]))
     # full physical path of each pattern, including stations it runs through without stopping
@@ -367,6 +377,7 @@ for L in RES['I']+RES['T']:
 
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','data'),exist_ok=True)
 RES['feed']=[FEED[0].isoformat(),FEED[1].isoformat()]
+RES['days']=DAYS
 jp=os.path.join(os.path.dirname(OUT) or '.','data','patterns.json')
 json.dump(RES,open(jp,'w'),separators=(',',':'),ensure_ascii=False); log('wrote',jp,round(os.path.getsize(jp)/1e6,1),'MB')
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
