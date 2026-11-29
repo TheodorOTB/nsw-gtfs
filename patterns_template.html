@@ -116,6 +116,10 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #jp .tw.dep thead th:first-child{left:0;z-index:4}
 #jp tbody td{font-weight:400!important}
 #jp td.l{text-align:left}
+#jp .tw table{min-width:100%}
+#jpt td:last-child,#jpt th:last-child{width:100%}
+#jpst td,#jpst thead th{min-width:62px}
+#jpst tr.out th,#jpst tr.out td{color:var(--muted)}
 .jpfl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
 .jpfl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
 .jpfl select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;max-width:300px}
@@ -559,7 +563,7 @@ if(!path)path=st;
 let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m!=='F'){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
 if(!G.has(key))G.set(key,{path:pn,stops:sn,runs:[],lines:new Map(),reg:false,seen:new Set()});
 const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
-g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
+g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]]});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];g.skip=new Set(g.path).size-g.stops.length;
 g.name=g.skip?'Stops at '+g.stops.length+', skips '+g.skip:g.stops.length===2?'Non-stop':'All stations';});
@@ -629,15 +633,17 @@ b.onclick=()=>pick(gi);lg.appendChild(b);});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
 $('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+'Departures from '+A+' to '+B+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
-let h='<thead><tr><th>Pattern</th><th>Line</th><th>Departs '+esc(A)+'</th><th>Arrives '+esc(B)+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
-list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span></td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.stops.length+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
+let h='<thead><tr><th>Pattern</th><th>Line</th><th>To</th><th>Departs '+esc(A)+'</th><th>Arrives '+esc(B)+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
+list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span></td><td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.stops.length+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
 $('jpt').innerHTML=h+'</tbody>';
 const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.createElement('button');b.textContent='Show all '+list.length.toLocaleString()+' departures';b.onclick=()=>{JR.all=true;jpTable(F);};mb.appendChild(b);}
 // stop-by-stop times for the selected pattern
 const sw=$('jpsw2');sw.hidden=jsel<0;if(jsel<0)return;const g=G[jsel],runs=g.runs.slice(0,250);
-$('jpsh').textContent='Pattern '+g.no+': times at every stop'+(g.runs.length>runs.length?' (first '+runs.length+' runs)':'');
+$('jpsh').textContent='Pattern '+g.no+': times at every stop, whole trip'+(g.runs.length>runs.length?' (first '+runs.length+' runs)':'');
+const seqs=new Map();runs.forEach(r=>seqs.set(r.full.join('>'),r.full));const rows=orderOf([...seqs.values()]),ra=rows.indexOf(A),rb=rows.indexOf(B);
 let t='<thead><tr><th>Days</th>'+runs.map(r=>'<th>'+esc(r.lab)+'</th>').join('')+'</tr></thead><tbody>';
-g.stops.forEach((n,i)=>{t+='<tr><th scope="row">'+esc(n)+'</th>'+runs.map(r=>'<td'+(i===0||i===g.stops.length-1?' style="font-weight:800!important"':'')+'>'+hm2(r.ts[i])+'</td>').join('')+'</tr>';});
+t+='<tr><th scope="row">To</th>'+runs.map(r=>'<td>'+esc(r.dest)+'</td>').join('')+'</tr>';
+rows.forEach((n,i)=>{const end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);t+='<tr'+(out?' class="out"':'')+'><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+runs.map(r=>{const k=r.full.indexOf(n);return'<td'+(end?' style="font-weight:800!important"':'')+'>'+(k<0?'':hm2(r.ftm[k]))+'</td>';}).join('')+'</tr>';});
 $('jpst').innerHTML=t+'</tbody>';}
 $('jpf').addEventListener('submit',e=>{e.preventDefault();if(ALL)jpRun();});
 $('jpsw').onclick=()=>{const a=$('jpa').value;$('jpa').value=$('jpb').value;$('jpb').value=a;if(ALL&&$('jpa').value&&$('jpb').value)jpRun();};
