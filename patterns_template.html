@@ -395,7 +395,7 @@ if(S.nCC)Q.meta.textContent=Q.meta.textContent.replace(/^\d+/,S.length)+' '+S.nC
 if(S.nDrop)Q.meta.textContent=S.length+' stopping patterns drawn in this direction, read left to right. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);if(Q.no)S.forEach(s=>s.no=Q.no(s.j));
-const N=S.length;DIA.GAP=N>16?8:N>10?9:10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
+const N=S.length;DIA.GAP=10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
 const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...used].map(n=>textW(L.st[n%1000],800)))*.71+14);
 const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
 // fixed row for every pattern: patterns heading to upper branches sit higher
