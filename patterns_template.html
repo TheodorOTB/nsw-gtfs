@@ -568,7 +568,8 @@ const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];g.skip=new Set(g.path).size-g.stops.length;
 g.name=g.skip?'Stops at '+g.stops.length+', skips '+g.skip:g.stops.length===2?'Non-stop':'All stations';});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
-out.sort((a,b)=>li(a.line)-li(b.line)||(b.reg-a.reg)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
+// fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
+out.sort((a,b)=>a.stops.length-b.stops.length||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
 if(!A||!B){const v=(!A?$('jpa'):$('jpb')).value.trim(),lv=v.toLowerCase(),sug=JN.filter(n=>n.toLowerCase().includes(lv)).slice(0,8);
 box.innerHTML='<p class="meta">No station called “'+esc(v)+'”.'+(sug.length&&lv?' Did you mean '+sug.map(esc).join(', ')+'?':' Pick a name from the list.')+'</p>';return;}
