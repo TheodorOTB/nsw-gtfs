@@ -400,7 +400,7 @@ const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...u
 const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
 // fixed row for every pattern: patterns heading to upper branches sit higher
 S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
-const byRank=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n));byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=shade(c,SHADES[i%SHADES.length]);});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
+const byRank=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n));byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=c;});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
 // every gap stays one line wide: side sections and links keep the main line's spacing, empty rows included
 {const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP);}
@@ -543,7 +543,7 @@ for(const w of G.get(x)){if(x===u&&w===v)continue;const e=km(x,w);if(e==null)con
 if(prev.has(v)){const q=[v];while(q[q.length-1]!==u)q.push(prev.get(q[q.length-1]));q.reverse();let len=0;for(let i=1;i<q.length;i++)len+=km(q[i-1],q[i]);if(q.length>2&&len<=1.25*d0+0.3)r=q;}}
 EXP.set(k,r);return r;}
 // each pattern in its line's colour; patterns on the same line get lighter or darker shades of it
-const jcol=g=>{const same=JR.G.filter(h=>h.line===g.line);return same.length<2?col(g.line):shade(col(g.line),[0,-.28,.28,-.45,.42,-.14,.16,-.36,.36,-.06,.08][same.indexOf(g)%11]);};
+const jcol=g=>col(g.line);
 function jpSearch(A,B,day,date){const G=new Map();
 for(const m of 'ITF')for(const L of ALL[m]||[]){const ia=L.st.indexOf(A),ib=L.st.indexOf(B);if(ia<0||ib<0)continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
