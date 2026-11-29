@@ -116,6 +116,11 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #jp .tw.dep thead th:first-child{left:0;z-index:4}
 #jp tbody td{font-weight:400!important}
 #jp td.l{text-align:left}
+.jpf .cb{position:relative}
+.cbl{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:320px;overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:30;padding:4px 0}
+.cbo{padding:7px 12px;font-size:15px;font-weight:400;color:var(--ink);cursor:pointer}
+.cbo:hover,.cbo.on{background:var(--sel)}
+.cbo.all{font-weight:700;border-bottom:1px solid var(--rule);margin-bottom:4px;padding-bottom:9px}
 #jp .tw table{min-width:100%}
 #jpt td:last-child,#jpt th:last-child{width:100%}
 #jpst td,#jpst thead th{min-width:62px}
@@ -133,14 +138,13 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
 <form id="jpf" class="jpf" autocomplete="off">
-<label>From<input id="jpa" list="stlist" placeholder="e.g. Central" required></label>
+<label class="cb">From<input id="jpa" placeholder="e.g. Central" required role="combobox" aria-autocomplete="list"></label>
 <button type="button" id="jpsw" aria-label="Swap stations" title="Swap stations">⇄</button>
-<label>To<input id="jpb" list="stlist" placeholder="e.g. Katoomba" required></label>
+<label class="cb">To<input id="jpb" placeholder="e.g. Katoomba" required role="combobox" aria-autocomplete="list"></label>
 <label class="d">Days<select id="jpd"><option value="any">Any day</option><option value="wk">Weekdays</option><option value="5">Saturday</option><option value="6">Sunday</option><option value="date">On a date…</option></select></label>
 <label class="d" id="jpdl" hidden>Date<input type="date" id="jpdt"></label>
 <button type="submit" id="jpgo">Show stopping patterns</button>
 </form>
-<datalist id="stlist"></datalist>
 <div id="jpr" hidden aria-live="polite"></div>
 </section>
 <div class="dirs modes" id="modes" role="group" aria-label="Network"></div>
@@ -518,14 +522,25 @@ const hm2=m=>hm(m)+(m>=1440?' +1':'');
 const niceDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 let JN=[],JR=null,jsel=-1,jview='d',NXY={},F0=0,DB=[];
 function jpInit(){const s=new Set();for(const m of 'ITF')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
-$('stlist').innerHTML=JN.map(n=>'<option value="'+esc(n)+'"></option>').join('');
+combo($('jpa'),false);combo($('jpb'),true);
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
 let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney'}).format(new Date());}catch(e){today=ALL.feed[0];}
 dt.value=today<ALL.feed[0]?ALL.feed[0]:today>ALL.feed[1]?ALL.feed[1]:today;}
 DB=(ALL.days||[]).map(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;});
 const h=new URLSearchParams(location.hash.slice(1));if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);}}
 function jpDays(){$('jpdl').hidden=$('jpd').value!=='date';}
-const resolve=v=>{v=v.trim().toLowerCase().replace(/\s+/g,' ');const w=v.replace(/ (station|wharf)$/,'');const st=v?JN.filter(n=>n.toLowerCase().startsWith(v+' ')):[];return JN.find(n=>n.toLowerCase()===v)||JN.find(n=>n.toLowerCase()===w)||(st.length===1?st[0]:null);};
+// station box with a suggestion list; the To box always offers All destinations first, ruled off from the stations
+function combo(inp,withAll){const box=document.createElement('div');box.className='cbl';box.hidden=true;box.setAttribute('role','listbox');inp.parentNode.appendChild(box);let act=-1,items=[];
+const render=q=>{q=(q||'').trim().toLowerCase();const m=JN.filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>(b.toLowerCase().startsWith(q))-(a.toLowerCase().startsWith(q))||a.localeCompare(b)).slice(0,80);
+items=(withAll?['All destinations']:[]).concat(m);box.innerHTML=items.map((n,i)=>'<div class="cbo'+(i===act?' on':'')+(withAll&&i===0?' all':'')+'" data-i="'+i+'" role="option">'+esc(n)+'</div>').join('');box.hidden=!items.length;
+const on=box.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});};
+const pick=v=>{inp.value=v;box.hidden=true;};
+inp.addEventListener('focus',()=>{act=-1;render('');});inp.addEventListener('input',()=>{act=-1;render(inp.value);});
+inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true;},150));
+box.addEventListener('mousedown',e=>{const o=e.target.closest('.cbo');if(!o)return;e.preventDefault();pick(items[+o.dataset.i]);});
+inp.addEventListener('keydown',e=>{if(box.hidden)return;if(e.key==='ArrowDown'){act=Math.min(items.length-1,act+1);render(inp.value===items[act-1]?'':inp.value);e.preventDefault();}
+else if(e.key==='ArrowUp'){act=Math.max(0,act-1);render(inp.value);e.preventDefault();}else if(e.key==='Enter'&&act>=0){pick(items[act]);e.preventDefault();}else if(e.key==='Escape')box.hidden=true;});}
+const resolve=v=>{if(['all destinations','*'].includes(v.trim().toLowerCase()))return'*';v=v.trim().toLowerCase().replace(/\s+/g,' ');const w=v.replace(/ (station|wharf)$/,'');const st=v?JN.filter(n=>n.toLowerCase().startsWith(v+' ')):[];return JN.find(n=>n.toLowerCase()===v)||JN.find(n=>n.toLowerCase()===w)||(st.length===1?st[0]:null);};
 // does a run operate on the chosen days? A date uses the exact operating days of the run
 function onDay(r,day,date){if(day==='any')return true;
 if(day==='date'){const o=Math.round((Date.parse(date)-F0)/864e5),b=r[4]!=null?DB[r[4]]:null;if(b)return o>=0&&o<b.length*8&&((b[o>>3]>>(o&7))&1)===1;return dayset(r[3]).has((new Date(date+'T00:00:00Z').getUTCDay()+6)%7);}
@@ -551,36 +566,38 @@ EXP.set(k,r);return r;}
 // each pattern in its line's colour; patterns on the same line get lighter or darker shades of it
 const jcol=g=>col(g.line);
 function jpSearch(A,B,day,date){const G=new Map();
-for(const m of 'ITF')for(const L of ALL[m]||[]){const ia=L.st.indexOf(A),ib=L.st.indexOf(B);if(ia<0||ib<0)continue;
+for(const m of 'ITF')for(const L of ALL[m]||[]){const ia=L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if(ia<0||(ib<0&&B!=='*'))continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
-let bi=-1,bj=-1;for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
+let bi=-1,bj=-1;if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
 if(bi<0||!onDay(r,day,date))return;
 const st=ids.slice(bi,bj+1),ts=tm.slice(bi,bj+1);
 // stations passed without stopping, from the pattern's full track path
 const fp=d?[...fp0].reverse():fp0;let path=null;
-for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ia)continue;const k1=fp.indexOf(ib,k0+1);if(k1<0)continue;const seg=fp.slice(k0,k1+1);let q=0;for(const x of seg)if(x===st[q])q++;if(q===st.length&&(!path||seg.length<path.length))path=seg;}
+for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ia)continue;const k1=fp.indexOf(ids[bj],k0+1);if(k1<0)continue;const seg=fp.slice(k0,k1+1);let q=0;for(const x of seg)if(x===st[q])q++;if(q===st.length&&(!path||seg.length<path.length))path=seg;}
 if(!path)path=st;
 let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m!=='F'){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
 if(!G.has(key))G.set(key,{path:pn,stops:sn,runs:[],lines:new Map(),reg:false,seen:new Set()});
 const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
 g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]]});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
-const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];g.skip=new Set(g.path).size-g.stops.length;
-g.name=g.skip?'Stops at '+g.stops.length+', skips '+g.skip:g.stops.length===2?'Non-stop':'All stations';});
+const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops).size;g.skip=Math.max(0,new Set(g.path).size-ns);
+g.name=g.skip?'Stops at '+ns+', skips '+g.skip:ns===2?'Non-stop':'All stations';});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
 out.sort((a,b)=>a.stops.length-b.stops.length||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
 if(!A||!B){const v=(!A?$('jpa'):$('jpb')).value.trim(),lv=v.toLowerCase(),sug=JN.filter(n=>n.toLowerCase().includes(lv)).slice(0,8);
 box.innerHTML='<p class="meta">No station called “'+esc(v)+'”.'+(sug.length&&lv?' Did you mean '+sug.map(esc).join(', ')+'?':' Pick a name from the list.')+'</p>';return;}
+if(A==='*'){box.innerHTML='<p class="meta">All destinations can only be used in the To box.</p>';return;}
 if(A===B){box.innerHTML='<p class="meta">Choose two different stations.</p>';return;}
 if(day==='date'&&(!date||date<ALL.feed[0]||date>ALL.feed[1])){box.innerHTML='<p class="meta">Choose a date between '+esc(niceDate(ALL.feed[0]))+' and '+esc(niceDate(ALL.feed[1]))+', the period this timetable covers.</p>';return;}
-$('jpa').value=A;$('jpb').value=B;
+$('jpa').value=A;$('jpb').value=B==='*'?'All destinations':B;
 if(push){const q={from:A,to:B,day};if(day==='date')q.date=date;history.replaceState(null,'','#'+new URLSearchParams(q).toString());}
 JR={A,B,day,date,G:jpSearch(A,B,day,date),all:false,stop:'',skip:''};jsel=-1;jpDraw();}
+const toTxt=()=>JR.B==='*'?' to all destinations':' to '+JR.B;
 const whenTxt=()=>JR.day==='date'?' on '+niceDate(JR.date):JR.day==='wk'?' on weekdays':JR.day==='5'?' on Saturdays':JR.day==='6'?' on Sundays':'';
 function jpDraw(){const box=$('jpr'),{A,B,G}=JR;
-if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+esc(A)+' to '+esc(B)+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
+if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+esc(A)+esc(toTxt())+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
 // stopping-pattern search: stations a service must stop at, or must run through without stopping
 const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
 if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;
@@ -596,7 +613,7 @@ box.innerHTML='<div class="jpfl"><label>Must stop at<select id="jps1">'+opt('','
 $('jps1').onchange=e=>{JR.stop=e.target.value;jpDraw();};$('jps2').onchange=e=>{JR.skip=e.target.value;jpDraw();};
 document.querySelectorAll('#jpv button').forEach(b=>b.onclick=()=>{jview=b.dataset.v;jpDraw();});
 const nRuns=F.reduce((s,g)=>s+g.runs.length,0),rare=F.filter(g=>!g.reg).length;
-$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+' to '+B+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
+$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+toTxt()+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
 if(!F.length){$('jpv').hidden=true;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
 const pick=k=>{jsel=jsel===k?-1:k;JR.all=false;jpDraw();};
 if(jview==='d'){let ok=true;try{jpDia(F,pick);}catch(e){ok=false;}if(!ok){jview='g';return jpDraw();}}else jpGrid(F,pick);
@@ -613,7 +630,7 @@ const rowsN=orderOf(F.map(g=>g.vpath)),Y={};rowsN.forEach((n,i)=>Y[n]=HH+i*RH+RH
 const zebra=(svg,w)=>rowsN.forEach((n,i)=>{if(i%2)el('rect',{x:0,y:HH+i*RH,width:w,height:RH,style:'fill:var(--band);opacity:.6'},svg);});
 const s1=el('svg',{width:172,height:H},$('jpn'));zebra(s1,172);
 rowsN.forEach(n=>{el('text',{x:4,y:Y[n],'dominant-baseline':'central',style:'font-size:14px;fill:var(--ink)'+(n===A||n===B||n===JR.stop||n===JR.skip?';font-weight:800':'')},s1).textContent=n;});
-const W=F.length*CW+8,s2=el('svg',{width:W,height:H,role:'img','aria-label':'Stopping patterns from '+A+' to '+B},$('jps'));zebra(s2,W);
+const W=F.length*CW+8,s2=el('svg',{width:W,height:H,role:'img','aria-label':'Stopping patterns from '+A+toTxt()},$('jps'));zebra(s2,W);
 F.forEach((g,k)=>{const gi=G.indexOf(g),c=jcol(g),x=k*CW+CW/2+4,stops=new Set(g.stops),ferry=(ALL.F||[]).some(L=>L.k===g.line);
 const gg=el('g',{class:'col'+(gi===jsel?' on':''),style:'cursor:pointer',tabindex:0,role:'button','aria-label':'Pattern '+g.no+', '+g.name+', '+g.runs.length+' runs'},s2);
 el('rect',{class:'bg',x:k*CW+4,y:0,width:CW,height:H,rx:4},gg);
@@ -632,16 +649,16 @@ const lg=$('jpl');F.forEach(g=>{const gi=G.indexOf(g),b=document.createElement('
 b.innerHTML='<span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span><span><b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+'</small></span>';
 b.onclick=()=>pick(gi);lg.appendChild(b);});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
-$('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+'Departures from '+A+' to '+B+whenTxt();
+$('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+'Departures from '+A+toTxt()+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
-let h='<thead><tr><th>Pattern</th><th>Line</th><th>To</th><th>Departs '+esc(A)+'</th><th>Arrives '+esc(B)+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
+let h='<thead><tr><th>Pattern</th><th>Line</th><th>To</th><th>Departs '+esc(A)+'</th><th>Arrives '+(B==='*'?'at destination':esc(B))+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
 list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span></td><td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.stops.length+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
 $('jpt').innerHTML=h+'</tbody>';
 const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.createElement('button');b.textContent='Show all '+list.length.toLocaleString()+' departures';b.onclick=()=>{JR.all=true;jpTable(F);};mb.appendChild(b);}
 // stop-by-stop times for the selected pattern
 const sw=$('jpsw2');sw.hidden=jsel<0;if(jsel<0)return;const g=G[jsel],runs=g.runs.slice(0,250);
 $('jpsh').textContent='Pattern '+g.no+': times at every stop, whole trip'+(g.runs.length>runs.length?' (first '+runs.length+' runs)':'');
-const seqs=new Map();runs.forEach(r=>seqs.set(r.full.join('>'),r.full));const rows=orderOf([...seqs.values()]),ra=rows.indexOf(A),rb=rows.indexOf(B);
+const seqs=new Map();runs.forEach(r=>seqs.set(r.full.join('>'),r.full));const rows=orderOf([...seqs.values()]),ra=rows.indexOf(A),rb=B==='*'?rows.length-1:rows.indexOf(B);
 let t='<thead><tr><th>Days</th>'+runs.map(r=>'<th>'+esc(r.lab)+'</th>').join('')+'</tr></thead><tbody>';
 t+='<tr><th scope="row">To</th>'+runs.map(r=>'<td>'+esc(r.dest)+'</td>').join('')+'</tr>';
 rows.forEach((n,i)=>{const end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);t+='<tr'+(out?' class="out"':'')+'><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+runs.map(r=>{const k=r.full.indexOf(n);return'<td'+(end?' style="font-weight:800!important"':'')+'>'+(k<0?'':hm2(r.ftm[k]))+'</td>';}).join('')+'</tr>';});
