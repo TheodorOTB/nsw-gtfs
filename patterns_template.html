@@ -358,6 +358,8 @@ const also=new Set();if(L.k==='T1'){const op=L.st.indexOf('Olympic Park');pool.f
 const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>Q.showRare||regD(j)||j===Q.sel||also.has(j));
 const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(Q.showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',Q.showRare&&rareN>0);
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
+// leave out stations none of the drawn patterns stop at, so there are no blank gaps
+{const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
 Q.meta.textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 const CCN=['Central','Town Hall','Wynyard','Circular Quay','St James','Museum'],CCid=CCN.map(n=>L.st.indexOf(n)),CC0=CCid[0];
@@ -579,7 +581,7 @@ const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.in
 if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;
 const mids=orderOf(G.map(g=>g.path)).filter(n=>n!==A&&n!==B);
 const used=new Set(F.flatMap(g=>g.stops)),hid=new Set(),runs=new Map();
-F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j-i>=3){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
+F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j>i){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
 F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));
 const opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
 box.innerHTML='<div class="jpfl"><label>Must stop at<select id="jps1">'+opt('','Any station',!JR.stop)+mids.map(n=>opt(n,n,n===JR.stop)).join('')+'</select></label>'
@@ -589,7 +591,7 @@ box.innerHTML='<div class="jpfl"><label>Must stop at<select id="jps1">'+opt('','
 $('jps1').onchange=e=>{JR.stop=e.target.value;jpDraw();};$('jps2').onchange=e=>{JR.skip=e.target.value;jpDraw();};
 document.querySelectorAll('#jpv button').forEach(b=>b.onclick=()=>{jview=b.dataset.v;jpDraw();});
 const nRuns=F.reduce((s,g)=>s+g.runs.length,0),rare=F.filter(g=>!g.reg).length;
-$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+' to '+B+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>a+' to '+b+' ('+n+' stations)').join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
+$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+A+' to '+B+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
 if(!F.length){$('jpv').hidden=true;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
 const pick=k=>{jsel=jsel===k?-1:k;JR.all=false;jpDraw();};
 if(jview==='d'){let ok=true;try{jpDia(F,pick);}catch(e){ok=false;}if(!ok){jview='g';return jpDraw();}}else jpGrid(F,pick);
