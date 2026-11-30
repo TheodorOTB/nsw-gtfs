@@ -368,6 +368,13 @@ const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rar
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
 // leave out stations none of the drawn patterns stop at, so there are no blank gaps
 {const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
+// a pattern that skips stations another pattern calls at between the same two stops runs straight through them,
+// instead of going round them on a separate non-stop line
+{const thru=(s,u,w)=>{let best=null;for(const t of S){if(t===s)continue;const P=t.path;for(let i=0;i<P.length;i++){if(P[i]!==u)continue;
+for(let j=i+2;j<P.length&&j-i<=6;j++){if(P[j]===u)break;if(P[j]!==w)continue;const mid=P.slice(i+1,j);if(mid.some(x=>s.path.includes(x)))break;
+if(!best||mid.length<best.mid.length||(mid.length===best.mid.length&&t.n>best.n))best={mid,n:t.n};break;}}}return best&&best.mid;};
+for(let pass=0;pass<4;pass++){let ch=false;S.forEach(s=>{for(let q=1;q<s.path.length;q++){const u=s.path[q-1],w=s.path[q];
+const mid=thru(s,u,w);if(mid){s.path.splice(q,0,...mid);q+=mid.length;ch=true;}}});if(!ch)break;}}
 Q.meta.textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 const CCN=['Central','Town Hall','Wynyard','Circular Quay','St James','Museum'],CCid=CCN.map(n=>L.st.indexOf(n)),CC0=CCid[0];
