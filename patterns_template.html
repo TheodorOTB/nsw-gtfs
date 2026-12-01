@@ -702,10 +702,16 @@ const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.create
 // stop-by-stop times for the selected pattern
 const sw=$('jpsw2');sw.hidden=jsel<0;if(jsel<0)return;const g=G[jsel],runs=g.runs.slice(0,250);
 $('jpsh').textContent='Pattern '+g.no+': times at every stop, whole trip'+(g.runs.length>runs.length?' (first '+runs.length+' runs)':'');
-const seqs=new Map();runs.forEach(r=>seqs.set(r.full.join('>'),r.full));const rows=orderOf([...seqs.values()]),ra=A==='*'?0:rows.indexOf(A),rb=B==='*'?rows.length-1:rows.indexOf(B);
+// a run through the City Circle passes Central twice: each visit gets its own row, so the loop sits between
+// the two Central rows. Visits are numbered from the end of the trip (outbound) or the start (inbound),
+// whichever gives one order that every run fits
+const tagSeq=(f,fromEnd)=>f.map((n,i)=>{let c=0;const a=fromEnd?f.slice(i+1):f.slice(0,i);a.forEach(x=>{if(x===n)c++;});return n+'#'+c;});
+const fits=(rows,sq)=>sq.every(q=>{let last=-1;return q.every(x=>{const k=rows.indexOf(x);if(k<=last)return false;last=k;return true;});});
+let tagged,rows;for(const fe of [true,false]){tagged=new Map(runs.map(r=>[r,tagSeq(r.full,fe)]));const sq=new Map();tagged.forEach(q=>sq.set(q.join('>'),q));rows=orderOf([...sq.values()]);if(fits(rows,[...sq.values()]))break;}
+const nm=x=>x.slice(0,x.lastIndexOf('#')),ra=A==='*'?0:rows.findIndex(x=>nm(x)===A),rbl=rows.map(nm).lastIndexOf(B),rb=B==='*'?rows.length-1:rbl;
 let t='<thead><tr><th>Days</th>'+runs.map(r=>'<th>'+esc(r.lab)+'</th>').join('')+'</tr></thead><tbody>';
 t+='<tr><th scope="row">To</th>'+runs.map(r=>'<td>'+esc(r.dest)+'</td>').join('')+'</tr>';
-rows.forEach((n,i)=>{const end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);t+='<tr'+(out?' class="out"':'')+'><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+runs.map(r=>{const k=r.full.indexOf(n);return'<td'+(end?' style="font-weight:800!important"':'')+'>'+(k<0?'':hm2(r.ftm[k]))+'</td>';}).join('')+'</tr>';});
+rows.forEach((tg,i)=>{const n=nm(tg),end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);t+='<tr'+(out?' class="out"':'')+'><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+runs.map(r=>{const k=tagged.get(r).indexOf(tg);return'<td'+(end?' style="font-weight:800!important"':'')+'>'+(k<0?'':hm2(r.ftm[k]))+'</td>';}).join('')+'</tr>';});
 $('jpst').innerHTML=t+'</tbody>';}
 // run the search from the button and the Enter key, not a form submit: embedded previews block form submits
 $('jpf').addEventListener('submit',e=>{e.preventDefault();if(ALL)jpRun();});
