@@ -636,12 +636,18 @@ F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));return{F,hid,runs};}
 const DIMS=new Map();
 function jpDims(F){const k0=[JR.A,JR.B,JR.day,JR.date,JR.line,JR.stop,JR.skip].join('|'),me=k0+'|'+JR.onw+'|'+JR.onb,m=()=>({d:$('jpdia').offsetHeight,l:$('jplg').offsetHeight});
 const combos=[];for(const w of JR.B==='*'?[false]:[false,true])for(const b of JR.A==='*'?[false]:[false,true])if(w!==JR.onw||b!==JR.onb)combos.push([w,b]);
-const keep=JR,js=jsel;let o={d:0,l:0};
+const keep=JR,js=jsel;
 for(const [w,b] of combos){const k=k0+'|'+w+'|'+b;if(!DIMS.has(k)){let r={d:0,l:0};
  try{JR={...keep,onw:w,onb:b,G:jpSearch(keep.A,keep.B,keep.day,keep.date,keep.line,w,b)};jsel=-1;const F2=jpPrep(JR.G).F;if(F2.length){jpDia(F2,()=>{});r=m();}}catch(e){}
  JR=keep;jsel=js;DIMS.set(k,r);}
- const r=DIMS.get(k);o={d:Math.max(o.d,r.d),l:Math.max(o.l,r.l)};}
-return[me,o];}
+}
+return[me,k0];}
+// space to hold for the toggles: only states close in size to the plain search count, so a state that is
+// far bigger (stops before and after a busy pair of stations reach half the network) grows the box itself
+// instead of leaving a huge gap in every other state
+function jpReserve(k0,me){const all=[];for(const w of [false,true])for(const b of [false,true]){const r=DIMS.get(k0+'|'+w+'|'+b);if(r)all.push(r);}
+const base=DIMS.get(k0+'|false|false')||me,lim=(v,a,b)=>Math.max(v*a,v+b),dl=lim(base.d,1.5,200),ll=lim(base.l,1.5,150);
+return{d:Math.max(me.d,...all.filter(r=>r.d<=dl).map(r=>r.d)),l:Math.max(me.l,...all.filter(r=>r.l<=ll).map(r=>r.l))};}
 // a toggle that keeps one width: both labels share a cell and only one shows
 const jpBtn=(id,show,on,a,b)=>show?'<button type="button" class="jtg" id="'+id+'" aria-pressed="'+on+'"><span'+(on?' class="off"':'')+'>'+esc(a)+'</span><span'+(on?'':' class="off"')+'>'+esc(b)+'</span></button>':'';
 function jpToggle(which){if(which==='b')ONB=!JR.onb;else ONW=!JR.onw;const st=JR.stop,sk=JR.skip;jpRun();if(JR&&JR.G){JR.stop=st;JR.skip=sk;jpDraw();}saveState();}
@@ -662,7 +668,7 @@ const nRuns=F.reduce((s,g)=>s+g.runs.length,0),rare=F.filter(g=>!g.reg).length;
 $('jpm').hidden=!!F.length;$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+fromTxt()+toTxt()+lineTxt()+whenTxt()+', direct only'+(JR.onw?', with each service\'s stops after '+JR.B:'')+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
 if(!F.length){if($('jpon'))$('jpon').hidden=!JR.onw;if($('jpob'))$('jpob').hidden=!JR.onb;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
 const pick=k=>{jsel=jsel===k?-1:k;JR.all=false;jpDraw();};
-try{const [dk,o]=jpDims(F);jpDia(F,pick);const me={d:$('jpdia').offsetHeight,l:$('jplg').offsetHeight},d=Math.max(o.d,me.d),l=Math.max(o.l,me.l);DIMS.set(dk,me);
+try{const [dk,k0]=jpDims(F);jpDia(F,pick);const me={d:$('jpdia').offsetHeight,l:$('jplg').offsetHeight};DIMS.set(dk,me);const {d,l}=jpReserve(k0,me);
 $('jpdia').style.minHeight=d+'px';$('jplg').style.minHeight=l+'px';}catch(e){$('jpbody').innerHTML='<p class="meta">The diagram could not be drawn for this search. The departures below are complete.</p>';}
 jpTable(F);}
 function jpDia(F,pick){const {G}=JR,body=$('jpbody');body.innerHTML='<div id="jpdw"><div id="jpdia"></div><div id="jplg"></div></div>';
