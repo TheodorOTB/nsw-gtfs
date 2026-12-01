@@ -254,6 +254,26 @@ function ago(ms){const m=Math.round(ms/60000);if(m<1)return 'just now';if(m<60)r
 function clock(){const b=new Date(BUILT);const f=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
  document.getElementById('feedd').innerHTML=`🕒 Updated <b>${f.format(b)}</b> (${ago(Date.now()-b)}) · timetable from Transport for NSW`}
 clock();setInterval(clock,60000);
-setTab('bus').catch(err=>{busy(true,'Could not load the map data. Refresh to try again.');console.error(err)});
+// ---------- remember where you left off (this browser only; storage can be blocked, so every use is guarded) ----------
+const MK='nsw-map:last';let MS=null;try{MS=JSON.parse(localStorage.getItem(MK)||'null')}catch(e){}
+let restoring=!!MS;
+function saveMap(){if(restoring)return;let base=null;map.eachLayer(l=>{for(const k in BASE)if(BASE[k]===l)base=k});const c=map.getCenter();
+ const st={tab,c:[+c.lat.toFixed(5),+c.lng.toFixed(5)],z:map.getZoom(),q:q.value,net:sel.value,on,picked:[...picked],base,min:P.classList.contains('min'),rid:selE?selE.rid:null};
+ try{localStorage.setItem(MK,JSON.stringify(st))}catch(e){}}
+map.on('moveend baselayerchange',saveMap);addEventListener('pagehide',saveMap);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveMap()});
+{const r0=refresh;refresh=function(){r0.apply(this,arguments);saveMap()};const s0=select;select=async function(){const x=await s0.apply(this,arguments);saveMap();return x};const c0=clearSel;clearSel=function(){c0.apply(this,arguments);saveMap()};}
+sel.onchange=refresh;
+T.addEventListener('click',saveMap);
+async function start(){if(!MS){await setTab('bus');return}
+ try{if(MS.on)for(const m in on)for(const c in on[m])if(MS.on[m]&&c in MS.on[m])on[m][c]=!!MS.on[m][c];
+  (MS.picked||[]).forEach(r=>picked.add(r));
+  if(MS.base&&BASE[MS.base]){for(const k in BASE)if(map.hasLayer(BASE[k]))map.removeLayer(BASE[k]);BASE[MS.base].addTo(map)}
+  if(MS.min&&!P.classList.contains('min'))T.click();
+  await setTab(MODES[MS.tab]?MS.tab:'bus',true);
+  if(MS.net&&[...sel.options].some(o=>o.value===MS.net))sel.value=MS.net;q.value=MS.q||'';refresh();
+  if(MS.c&&MS.z!=null)map.setView(MS.c,MS.z,{animate:false});
+  if(MS.rid!=null){const e=E.find(x=>x&&x.rid===MS.rid&&inTab(x,tab));if(e)await select(e,false)}
+ }finally{restoring=false;saveMap()}}
+start().catch(err=>{busy(true,'Could not load the map data. Refresh to try again.');console.error(err)});
 
 </script></body></html>
