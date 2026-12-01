@@ -13,6 +13,13 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin:0 0 22px;position:sticky;top:0;z-index:40;background:var(--bg);overflow-x:auto;scrollbar-width:none}
+.tabs button{font:inherit;font-size:15px;font-weight:700;white-space:nowrap;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:12px 14px 10px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+#tp-search #jp{margin-top:0}
+#mapf{position:fixed;left:0;right:0;bottom:0;width:100%;border:0;border-top:1px solid var(--rule);background:var(--bg)}
+body.maptab{overflow:hidden}
 h1{font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6px;letter-spacing:-0.01em}
 .sub{color:var(--muted);margin:0 0 22px;font-size:15px;max-width:70ch}
 .lines{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
@@ -66,9 +73,9 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #diawrap{border-top:2px solid var(--line)}
 #jpdiawrap{border-top:2px solid var(--line)}
 #dia{overflow:auto;padding:6px 0}
-#jpdia{overflow:auto;padding:6px 0}
+#jpdia{overflow:auto;padding:6px 0;display:flex;align-items:flex-end;box-sizing:border-box}
 #dia svg{display:block}
-#jpdia svg{display:block}
+#jpdia svg{display:block;flex:none}
 #dia svg.focus g.str:not(.hi){opacity:.13}
 #jpdia svg.focus g.str:not(.hi){opacity:.13}
 #ddir{margin:0 0 12px}
@@ -98,7 +105,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .jpf button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
 .jpf #jpgo{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #jpr{margin-top:14px}
-#jpr .jgrid{display:flex;border-top:2px solid var(--ink);background:var(--bg)}
+#jpr .jgrid{display:flex;background:var(--bg);border-radius:10px;overflow:hidden}
 #jpr g.col>rect.bg{fill:transparent}
 #jpr g.col:hover>rect.bg{fill:var(--band)}
 #jpr g.col.on>rect.bg{fill:var(--sel)}
@@ -123,60 +130,74 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .cbo.all{font-weight:700;border-bottom:1px solid var(--rule);margin-bottom:4px;padding-bottom:9px}
 #jp .tw table{min-width:100%}
 #jpt td:last-child,#jpt th:last-child{width:100%}
+#jpt tbody th,#jpt thead th:first-child{text-align:center}
 #jpst td,#jpst thead th{min-width:62px}
 #jpst tr.out th,#jpst tr.out td{color:var(--muted)}
 .jpfl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
 .jpfl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
 .jpfl select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:6px 8px;max-width:300px}
-#jpdw{background:var(--bg);border-top:2px solid var(--ink)}
+#jpdw{background:var(--bg);border-radius:10px;overflow:hidden}
+#jp .jk{display:flex;align-items:center;gap:6px;margin:0 2px 0 auto;align-self:flex-end;font-size:11px;font-weight:600;color:var(--muted)}
 .jpf select,.jpfl select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238A949D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
-#jpdw #jplg{padding:0 6px 6px}
+#jpdw #jplg{padding:0 6px 6px;box-sizing:border-box}
+.jpx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.jpx .view{margin:0}
+#jpon{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+#jpon{display:inline-grid}
+#jpon span{grid-area:1/1;text-align:center}
+#jpon span.off{visibility:hidden}
+#jpon[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cont{color:var(--muted)}
 </style></head><body><main>
-<p style="margin:0 0 10px"><a href="map.html" style="color:var(--muted);font-weight:600;text-decoration:none">Network map →</a></p>
-<h1>Stopping patterns</h1>
-<p class="sub">Every stopping pattern on NSW intercity lines, Sydney Trains and ferries in the timetable feed for __RANGE__. Choose a network, line and direction, then select a pattern to open its timetable.</p>
+<h1>NSW stopping patterns</h1>
+<p class="sub">Every stopping pattern on NSW intercity lines, Sydney Trains and ferries in the timetable feed for __RANGE__.</p>
+<nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-map" data-t="map" aria-controls="tp-map">Network map</button></nav>
+<div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
 <form id="jpf" class="jpf" autocomplete="off">
 <label class="cb">From<input id="jpa" placeholder="e.g. Central" required role="combobox" aria-autocomplete="list"></label>
 <button type="button" id="jpsw" aria-label="Swap stations" title="Swap stations">⇄</button>
 <label class="cb">To<input id="jpb" placeholder="e.g. Katoomba" required role="combobox" aria-autocomplete="list"></label>
+<label class="d">Line<select id="jpln"><option value="">Any line</option></select></label>
 <label class="d">Days<select id="jpd"><option value="any">Any day</option><option value="wk">Weekdays</option><option value="5">Saturday</option><option value="6">Sunday</option><option value="date">On a date…</option></select></label>
 <label class="d" id="jpdl" hidden>Date<input type="date" id="jpdt"></label>
-<button type="submit" id="jpgo">Show stopping patterns</button>
+<button type="button" id="jpgo">Show stopping patterns</button>
 </form>
 <div id="jpr" hidden aria-live="polite"></div>
 </section>
+</div>
+<div class="tp" id="tp-lines" role="tabpanel" aria-labelledby="tb-lines" hidden>
+<p class="meta" style="margin:0 0 4px">Choose a network, line and direction, then select a pattern to open its timetable.</p>
 <div class="dirs modes" id="modes" role="group" aria-label="Network"></div>
 <div class="lines" id="lines"></div>
 <div class="brs" id="brs" role="group" aria-label="Branches"></div>
-<div class="view" id="view" role="group" aria-label="View"><button data-v="d" aria-pressed="true">Line diagram</button><button data-v="g" aria-pressed="false">Grid</button></div>
 <div class="dirs" id="pages" role="group" aria-label="Page" hidden></div>
 <div class="dirs" id="ddir" role="group" aria-label="Direction"></div>
-<div class="ctl"><button id="flip" aria-pressed="false">⇅ Flip direction</button><button id="sort" aria-pressed="false">Group by route</button><button id="rare" aria-pressed="false"></button></div>
+<div class="ctl"><button id="rare" aria-pressed="false"></button></div>
 <p class="meta" id="meta"></p>
-<div class="key" id="gkey" hidden><span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" style="fill:var(--bg);stroke:var(--line)" stroke-width="2.5"/></svg>Stops</span><span><svg width="22" height="16" aria-hidden="true"><line x1="11" y1="0" x2="11" y2="16" style="stroke:var(--line)" stroke-width="3"/><line x1="7" y1="8" x2="15" y2="8" style="stroke:var(--line)" stroke-width="1.5"/></svg>Passes without stopping</span><span><svg width="22" height="16" aria-hidden="true"><line x1="2" y1="8" x2="20" y2="8" style="stroke:var(--line)" stroke-width="2" stroke-dasharray="3 3"/></svg>Changes to another section or branch</span></div>
 <div id="diawrap"><div id="dia"></div><div id="legend"></div></div>
-<div class="grid" id="grid" hidden><div class="names" id="names"></div><div class="scroll" id="scroll"></div></div>
 <section id="tt" hidden aria-live="polite">
 <h2 id="tth"></h2><p class="meta" id="ttm"></p>
 <div class="dirs" id="dirs"></div>
 <div class="tw"><table id="tbl"></table></div>
 <p class="note">Each column is a distinct run. The top row shows the days it operates within the feed period. Times after midnight are shown on the 24-hour clock.</p>
 </section>
+</div>
+<div class="tp" id="tp-map" role="tabpanel" aria-labelledby="tb-map" hidden><iframe id="mapf" title="NSW public transport network map"></iframe></div>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
 const COL={CCN:'#D11F2F',BMT:'#F99D1C',SCO:'#005AA3',SHL:'#84B817',HUN:'#833134',T1:'#F99D1C',T2:'#0098CD',T3:'#F37021',T4:'#005AA3',T5:'#C4258F',T6:'#7D3F21',T7:'#6F818E',T8:'#00954C',T9:'#D11F2F',F1:'#00774B',F2:'#144734',F3:'#648C3C',F4:'#BFD730',F5:'#286142',F6:'#00AB51',F7:'#00B189',F8:'#55622B',F9:'#65B32E',F10:'#5AB031'};
 const col=k=>COL[k]||'#3F7F86';
 const MODES=[['I','Intercity'],['T','Sydney Trains'],['F','Ferries']];let ALL=null,mode='I',D=[];
-const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle',T1:'Towards Emu Plains or Richmond'};
-const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra'};
+const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle',T1:'Towards Emu Plains or Richmond',T7:'Towards Olympic Park'};
+const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra',T7:'Towards Lidcombe/Central'};
 const THRU={CCN:[[2,3]],SCO:[[0,1],[1,2],[2,3]],HUN:[[0,1]]};
 const RH=24,CW=34,HH=34,SH=28,NS='http://www.w3.org/2000/svg';
 let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,byRoute=false,showRare=false;
 const $=id=>document.getElementById(id);
-function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
 function rows(L){const r=[];let y=HH;const secs=flip?[...L.sec].reverse():L.sec;secs.forEach(([t,a,b])=>{if(L.sec.length>1){r.push({h:1,t:flip?t.split(' – ').reverse().join(' – '):t,y});y+=SH;}const ids=[];for(let i=a;i<=b;i++)ids.push(i);if(flip)ids.reverse();ids.forEach(i=>{r.push({i,y});y+=RH;});});return{r,H:y+10};}
 function hm(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 const tot=p=>p[1]+p[2];
@@ -188,53 +209,9 @@ const pool=v,reg=j=>{const r=L.p[j][6];return!r||r[0]||r[1];};const rare=pool.fi
 return{v,rare:rare.length};}
 function straight(L,u,v,su,sv){if(L.adj){const a=Math.min(u,v),b=Math.max(u,v);for(let i=a;i<b;i++)if(!L.adj[i])return false;return true;}
 return su===sv||(THRU[L.k]||[]).some(([a,b])=>a===su&&b===sv);}
-let view='d';
-function draw(){pagesUI();const d=view==='d';$('diawrap').hidden=!d;$('grid').hidden=d;$('gkey').hidden=d;$('sort').hidden=d;$('flip').hidden=d;$('ddir').hidden=!d;$('tip').style.display='none';d?drawDia():drawGrid();}
-function drawGrid(){
-const L=D[cur],c=col(L.k);document.documentElement.style.setProperty('--line',c);
-const {r,H}=rows(L);const Y={},RO={};let n=0;r.forEach(o=>{if(!o.h){Y[o.i]=o.y+RH/2;RO[o.i]=n++;}});
-const {v,rare}=visible(L);
-let order=[...v];
-if(byRoute){const key=j=>{const ys=L.p[j][0].map(i=>Y[i]);return[Math.min(...ys),Math.max(...ys)];};
-order.sort((a,b)=>{const A=key(a),B=key(b);return A[0]-B[0]||A[1]-B[1]||tot(L.p[b])-tot(L.p[a]);});}
-const rb=$('rare');rb.hidden=!rare;rb.textContent=showRare?'Hide '+rare+' rare patterns':'Show '+rare+' rare patterns';rb.setAttribute('aria-pressed',showRare);
-const runs=L.p.reduce((s,p)=>s+p[3].length,0);
-$('meta').textContent=L.p.length+' patterns, '+runs.toLocaleString()+' distinct runs. Numbers above columns count services across the whole period.'+(rare&&!showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
-const zebra=(svg,w)=>r.forEach(o=>{if(o.h)el('rect',{x:0,y:o.y+4,width:w,height:SH-8,style:'fill:var(--band)'},svg);else if(RO[o.i]%2)el('rect',{x:0,y:o.y,width:w,height:RH,style:'fill:var(--band);opacity:.45'},svg);});
-const nm=$('names');nm.innerHTML='';const s1=el('svg',{width:172,height:H},nm);zebra(s1,172);
-if(row>=0&&Y[row]!==undefined)el('rect',{x:0,y:Y[row]-RH/2,width:172,height:RH,style:'fill:var(--sel)'},s1);
-r.forEach(o=>{const t=el('text',{x:4,y:o.y+(o.h?SH:RH)/2,'dominant-baseline':'central',style:o.h?'font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;fill:var(--muted)':'font-size:14px;fill:var(--ink)'+(o.i===row?';font-weight:800':'')},s1);t.textContent=o.h?o.t:L.st[o.i];});
-const sc=$('scroll');sc.innerHTML='';const W=order.length*CW+8;const s2=el('svg',{width:W,height:H,role:'img','aria-label':'Stopping pattern grid'},sc);zebra(s2,W);
-if(row>=0&&Y[row]!==undefined)el('rect',{x:0,y:Y[row]-RH/2,width:W,height:RH,style:'fill:var(--sel)'},s2);
-const sx=i=>L.sec.findIndex(([t,a,b])=>i>=a&&i<=b);
-const HV='fill:var(--hov);pointer-events:none;display:none';
-const hr1=el('rect',{x:0,width:172,height:RH,style:HV},s1),hr2=el('rect',{x:0,width:W,height:RH,style:HV},s2),hc=el('rect',{y:0,width:CW,height:H,rx:4,style:HV},s2);
-const RY=r.filter(o=>!o.h);const tip=$('tip');
-const hide=()=>{[hr1,hr2,hc].forEach(x=>x.style.display='none');tip.style.display='none';};
-const hover=(e,inGrid)=>{const svg=inGrid?s2:s1,b=svg.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
-const ro=RY.find(o=>y>=o.y&&y<o.y+RH);const k=inGrid?Math.floor((x-4)/CW):-1;const j=k>=0&&k<order.length?order[k]:-1;
-if(ro){hr1.setAttribute('y',ro.y);hr2.setAttribute('y',ro.y);hr1.style.display=hr2.style.display='';}else hr1.style.display=hr2.style.display='none';
-if(j>=0){hc.setAttribute('x',k*CW+4);hc.style.display='';}else hc.style.display='none';
-if(ro&&j>=0){const p=L.p[j],s=ro.i,on=p[0].includes(s);let st='Not on this pattern';
-if(on)st='Stops here';else{const ys=p[0].map(i=>Y[i]);const yy=Y[s];let pass=false;for(let q=1;q<p[0].length;q++){const a=Y[p[0][q-1]],c=Y[p[0][q]];if(yy>Math.min(a,c)&&yy<Math.max(a,c)&&straight(L,p[0][q-1],p[0][q],sx(p[0][q-1]),sx(p[0][q]))){pass=true;break;}}if(pass)st='Passes without stopping';}
-tip.innerHTML='<b>'+L.st[s]+'</b><br>'+st+'<br><span style="opacity:.75">'+L.st[p[0][0]]+' – '+L.st[p[0][p[0].length-1]]+' · '+tot(p).toLocaleString()+' services</span>';
-tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(innerWidth-tw-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';}else tip.style.display='none';};
-s2.addEventListener('pointermove',e=>hover(e,true));s1.addEventListener('pointermove',e=>hover(e,false));
-s2.addEventListener('pointerleave',hide);s1.addEventListener('pointerleave',hide);
-order.forEach((j,k)=>{const p=L.p[j],x=k*CW+CW/2+4;const g=el('g',{class:'col'+(j===sel?' on':''),style:'cursor:pointer',tabindex:0,role:'button','aria-label':'Pattern: '+L.st[p[0][0]]+' to '+L.st[p[0][p[0].length-1]]},s2);
-el('rect',{class:'bg',x:k*CW+4,y:0,width:CW,height:H,rx:4},g);
-const nn=tot(p);el('text',{x,y:HH/2,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:11px;font-weight:600;fill:var(--muted)'},g).textContent=nn>=1000?(nn/1000).toFixed(1)+'k':nn;
-let hk=0;const served=new Set(p[0]);
-for(let q=1;q<p[0].length;q++){const u=p[0][q-1],w=p[0][q];if(u===w)continue;
-if(straight(L,u,w,sx(u),sx(w))){el('line',{x1:x,x2:x,y1:Y[u],y2:Y[w],stroke:c,'stroke-width':3},g);
-const lo=Math.min(Y[u],Y[w]),hi=Math.max(Y[u],Y[w]);for(const i in Y){const y=Y[i];if(y>lo&&y<hi&&!served.has(+i))el('line',{x1:x-4,x2:x+4,y1:y,y2:y,stroke:c,'stroke-width':1.5},g);}}
-else{const o=(hk++%2?-11:11),y1=Y[u],y2=Y[w],sg=y2>y1?1:-1,rr=Math.min(8,Math.abs(y2-y1)/2);el('path',{d:'M'+x+' '+y1+'Q'+(x+o)+' '+y1+' '+(x+o)+' '+(y1+sg*rr)+'V'+(y2-sg*rr)+'Q'+(x+o)+' '+y2+' '+x+' '+y2,fill:'none',stroke:c,'stroke-width':2,'stroke-dasharray':'3 3','stroke-linecap':'round'},g);}}
-const open=()=>{sel=j;const tr=p[3];const pd=flip?1:0;dir=tr.some(t=>t[0]===pd)?pd:1-pd;draw();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});};
-p[0].forEach(i=>{const hit=(j===sel&&i===row);const ci=el('circle',{cx:x,cy:Y[i],r:hit?7.5:6,stroke:c,'stroke-width':2.5,style:'fill:'+(hit?c:'var(--bg)')},g);ci.addEventListener('click',e=>{e.stopPropagation();row=i;open();});});
-g.addEventListener('click',open);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
-}
+function draw(){pagesUI();$('tip').style.display='none';drawDia();}
 // ---------- line diagram view ----------
-const DIA={DX:50,GAP:10,LW:7,R:12};
+const DIA={DX:50,GAP:10,LW:7,R:12},CSTUB=34;let FADE=0;
 const SHADES=[-.3,.3,0,-.46,.16,-.14,.42,-.38,.08,.24,-.22,.36];
 function shade(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=t>0?255:0,a=Math.abs(t);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 let _cx=null;function textW(s,w){_cx=_cx||document.createElement('canvas').getContext('2d');_cx.font=(w||400)+' 12px "Public Sans",system-ui,sans-serif';return _cx.measureText(s).width;}
@@ -358,7 +335,7 @@ open:s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=
 clear:()=>{sel=-1;$('tt').hidden=true;drawDia();}};
 const L=Q.L,c=Q.color||col(L.k),dd=Q.dd;if(!Q.color)document.documentElement.style.setProperty('--line',c);
 const box=Q.box;box.innerHTML='';const lg=Q.lg;lg.innerHTML='';
-const db=Q.db||document.createElement('div');db.innerHTML='';if(Q.db)dirNames(L).forEach((t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',d===dd);b.onclick=()=>{flip=!!d;$('flip').setAttribute('aria-pressed',flip);sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);});
+const db=Q.db||document.createElement('div');db.innerHTML='';if(Q.db)dirNames(L).forEach((t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',d===dd);b.onclick=()=>{flip=!!d;sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);});
 let v;if(Q.pool)v=Q.pool;else{const sr=showRare;showRare=true;v=visible(L).v;showRare=sr;}
 const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>L.p[j][1+oF(j)];
 const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.max(3,allN*0.01);
@@ -462,9 +439,11 @@ const hits=(x0,y0b,x1,y1b)=>S.some(o=>!t.ss.includes(o)&&o.line.some((p2,i)=>i>0
 if(hits(lx,ly-9,lx+W,ly+9)||hits(bx-1,y0-4,bx+1,y1+4)){t.below=1;const nos=t.ss.map(q=>q.no).sort((a,b)=>a-b);t.parts=[{t:nos.join(', ')+':'},...t.parts];t.parts[0].w=textW(t.parts[0].t,400)+6;t.W=t.parts.reduce((a,q)=>a+q.w+5,0)-5;
 let bot=-1e9;S.forEach(o=>o.line.forEach(p2=>{if(Math.abs(p2[0]-t.x)<t.W+60)bot=Math.max(bot,p2[1]);}));const k2='below|'+Math.round(t.x);t.lead=!(k2 in lastY);t.ly=Math.max(bot+30,(lastY[k2]||-1e9)+20);lastY[k2]=t.ly;t.top=bot+8;t.lx=t.x-t.W/2;}
 TBOX.push([t.lx,t.ly-9,t.lx+t.W,t.ly+9]);});
-const all=[];S.forEach(s=>all.push(...s.line));TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
+// faded line past the end of a pattern whose services run further, labelled with where they go
+S.forEach(s=>{s.cont=Q.cont&&s.line.length>1?Q.cont(s.j):'';if(!s.cont)return;const p=s.line[s.line.length-1],q=s.line[s.line.length-2],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;s.cu=[(p[0]-q[0])/l,(p[1]-q[1])/l];s.cw=textW(s.cont,600)*(DIA.GAP-1.5)/12;});
+const all=[];S.forEach(s=>{all.push(...s.line);if(s.cont){const p=s.line[s.line.length-1],L2=CSTUB+30+s.cw;all.push([p[0]+s.cu[0]*L2,p[1]+s.cu[1]*L2],[p[0]+(s.cu[0]>=0?L2:-L2),p[1]]);}});TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
 const x0=Math.min(...all.map(p=>p[0]))-40,y0=Math.min(...all.map(p=>p[1]))-16,x1=Math.max(...all.map(p=>p[0]))+40,y1=Math.max(...all.map(p=>p[1]))+16;
-const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);
+const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);const defs=el('defs',{},svg);
 const setHi=j0=>{const keep=Q.sel>=0&&S.some(s=>s.j===Q.sel)?Q.sel:null,on=j=>j===j0||j===keep;svg.classList.toggle('focus',j0!=null||keep!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',on(+g.dataset.j)));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',on(+b.dataset.j)));};
 const open=s=>Q.open(s);
 const tip=$('tip');
@@ -475,11 +454,21 @@ let a=P[0],b=P[0],dm=-1;for(const p of P)for(const q of P){const d=Math.hypot(p[
 el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],'stroke-width':DIA.GAP+7,'stroke-linecap':'round',style:'stroke:var(--band);pointer-events:none'},svg);});
 const dark=shade(c,-.62);
 byRank.forEach(s=>{if(s.line.length<2)return;const g=el('g',{class:'str'+(s.j===Q.sel?' on':''),'data-j':s.j},svg);const d=roundPath(s.line);
-el('path',{d,fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round'},g);
+// with onward stops shown, the part after the chosen destination is dashed
+let cut=-1;if(Q.after!=null){const bn=s.path.find(n=>n%1000===Q.after),bp=bn!=null?s.at[bn]:null;if(bp){cut=s.line.indexOf(bp);if(cut<0){let bd=1e9;s.line.forEach((p,i)=>{const dd=Math.hypot(p[0]-bp[0],p[1]-bp[1]);if(dd<bd){bd=dd;cut=i;}});}}}
+if(cut>0&&cut<s.line.length-1){el('path',{d:roundPath(s.line.slice(0,cut+1)),fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round'},g);
+el('path',{d:roundPath(s.line.slice(cut)),fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round','stroke-dasharray':'6 4'},g);}
+else el('path',{d,fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round','stroke-dasharray':cut===0?'6 4':null},g);
 s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
 // pattern number at each end
 const ends=[[s.line[0],s.line[1],-1],[s.line[s.line.length-1],s.line[s.line.length-2],1]];
-ends.forEach(([p,q])=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l,cx=p[0]+ux*15,cy=p[1]+uy*15,w=s.no>9?17:13;
+ends.forEach(([p,q,e])=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l,far=e>0&&s.cont?CSTUB+10:15,cx=p[0]+ux*far,cy=p[1]+uy*far,w=s.no>9?17:13;
+if(e>0&&s.cont){const ex=p[0]+ux*CSTUB,ey=p[1]+uy*CSTUB,gid='cfade'+(++FADE);
+const gr=el('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse',x1:p[0],y1:p[1],x2:ex,y2:ey},defs);el('stop',{offset:0,'stop-color':s.col,'stop-opacity':1},gr);el('stop',{offset:1,'stop-color':s.col,'stop-opacity':0},gr);
+const stub=el('line',{x1:p[0],y1:p[1],x2:ex,y2:ey,stroke:'url(#'+gid+')','stroke-width':DIA.LW,'stroke-linecap':'butt'},g);
+// keep it under the stop circles so the last stop stays white
+const c1=g.querySelector('circle');if(c1)g.insertBefore(stub,c1);
+const tx=cx+(ux>=0?1:-1)*(w/2+5);el('text',{x:tx,y:cy+.5,'text-anchor':ux>=0?'start':'end','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-1.5)+'px;font-weight:600;fill:var(--muted);pointer-events:none'},g).textContent=s.cont;}
 el('rect',{x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,fill:s.col,stroke:dark,'stroke-width':.8},g);
 el('text',{x:cx,y:cy+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-2.5)+'px;font-weight:800;fill:#fff;pointer-events:none'},g).textContent=s.no;});
 const hit=el('path',{d,fill:'none',stroke:'transparent','stroke-width':DIA.GAP,style:'cursor:pointer'},g);
@@ -527,18 +516,28 @@ function dayset(lab){const s=new Set();lab.split(', ').forEach(t=>{const m=t.mat
 const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');
 const hm2=m=>hm(m)+(m>=1440?' +1':'');
 const niceDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-let JN=[],JR=null,jsel=-1,jview='d',NXY={},F0=0,DB=[];
+// where you left off, kept in this browser; storage can be blocked, so every use is guarded
+const SK='nsw-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
+function saveState(){if(!ALL)return;const L=D[cur],st={mode,line:L&&L.k,flip,y:Math.round(scrollY),tab};
+if(JR){const q={from:JR.A,to:JR.B,day:JR.day};if(JR.day==='date')q.date=JR.date;if(JR.line)q.line=JR.line;if(JR.onw)q.onward='1';st.search=new URLSearchParams(q).toString();}
+try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}}
+addEventListener('pagehide',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState();});
+let JN=[],JR=null,jsel=-1,NXY={},F0=0,DB=[],ONW=false;
+const lineOf=k=>{for(const m of 'TIF')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
+// stations offered in the boxes: every station, or only the chosen line's
+const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):JN;};
 function jpInit(){const s=new Set();for(const m of 'ITF')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
+const ls=$('jpln');[['T','Sydney Trains'],['I','Intercity'],['F','Ferries']].forEach(([m,lab])=>{const og=document.createElement('optgroup');og.label=lab;(ALL[m]||[]).forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.k+' '+L.n;og.appendChild(o);});ls.appendChild(og);});
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
 let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney'}).format(new Date());}catch(e){today=ALL.feed[0];}
 dt.value=today<ALL.feed[0]?ALL.feed[0]:today>ALL.feed[1]?ALL.feed[1]:today;}
 DB=(ALL.days||[]).map(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;});
-const h=new URLSearchParams(location.hash.slice(1));if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);}}
+const h=new URLSearchParams(location.hash.slice(1)||(SAVED&&SAVED.search)||'');if(h.get('line')&&lineOf(h.get('line')))ls.value=h.get('line');if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');ONW=h.get('onward')==='1';if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);}}
 function jpDays(){$('jpdl').hidden=$('jpd').value!=='date';}
 // station box with a suggestion list; the To box always offers All destinations first, ruled off from the stations
 function combo(inp,allLab){const withAll=!!allLab;const box=document.createElement('div');box.className='cbl';box.hidden=true;box.setAttribute('role','listbox');inp.parentNode.appendChild(box);let act=-1,items=[];
-const render=q=>{q=(q||'').trim().toLowerCase();const m=JN.filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>(b.toLowerCase().startsWith(q))-(a.toLowerCase().startsWith(q))||a.localeCompare(b)).slice(0,80);
+const render=q=>{q=(q||'').trim().toLowerCase();const m=names().filter(n=>!q||n.toLowerCase().includes(q)).sort((a,b)=>(b.toLowerCase().startsWith(q))-(a.toLowerCase().startsWith(q))||a.localeCompare(b)).slice(0,80);
 items=(withAll?[allLab]:[]).concat(m);box.innerHTML=items.map((n,i)=>'<div class="cbo'+(i===act?' on':'')+(withAll&&i===0?' all':'')+'" data-i="'+i+'" role="option">'+esc(n)+'</div>').join('');box.hidden=!items.length;
 const on=box.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});};
 const pick=v=>{inp.value=v;box.hidden=true;};
@@ -572,90 +571,86 @@ if(prev.has(v)){const q=[v];while(q[q.length-1]!==u)q.push(prev.get(q[q.length-1
 EXP.set(k,r);return r;}
 // each pattern in its line's colour; patterns on the same line get lighter or darker shades of it
 const jcol=g=>col(g.line);
-function jpSearch(A,B,day,date){const G=new Map();
-for(const m of 'ITF')for(const L of ALL[m]||[]){const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
+function jpSearch(A,B,day,date,line,onw){const G=new Map();
+for(const m of 'ITF')for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
-let bi=-1,bj=-1;if(A==='*'){const j=ids.indexOf(ib);if(j>0){bi=0;bj=j;}}else if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
+let bi=-1,bj=-1;if(A==='*'&&B==='*'){bi=0;bj=ids.length-1;}else if(A==='*'){const j=ids.indexOf(ib);if(j>0){bi=0;bj=j;}}else if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
 if(bi<0||!onDay(r,day,date))return;
-const st=ids.slice(bi,bj+1),ts=tm.slice(bi,bj+1);
+// with onward stops on, follow the service past the destination to the end of its trip
+const be=onw&&B!=='*'?ids.length-1:bj,st=ids.slice(bi,be+1),ts=tm.slice(bi,bj+1);
 // stations passed without stopping, from the pattern's full track path
 const fp=d?[...fp0].reverse():fp0;let path=null;
-for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ids[bi])continue;const k1=fp.indexOf(ids[bj],k0+1);if(k1<0)continue;const seg=fp.slice(k0,k1+1);let q=0;for(const x of seg)if(x===st[q])q++;if(q===st.length&&(!path||seg.length<path.length))path=seg;}
+for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ids[bi])continue;const k1=fp.indexOf(ids[be],k0+1);if(k1<0)continue;const seg=fp.slice(k0,k1+1);let q=0;for(const x of seg)if(x===st[q])q++;if(q===st.length&&(!path||seg.length<path.length))path=seg;}
 if(!path)path=st;
 let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m!=='F'){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
-if(!G.has(key))G.set(key,{path:pn,stops:sn,runs:[],lines:new Map(),reg:false,seen:new Set()});
+if(!G.has(key)){const ab=bj-bi,bn=sn[ab],pb=pn.indexOf(bn,1);G.set(key,{path:pn,stops:sn,ab,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),reg:false,seen:new Set()});}
 const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
 g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]],orig:L.st[ids[0]]});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
+if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];g.cont.set(dn,(g.cont.get(dn)||0)+1);}
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
-const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops).size;g.skip=Math.max(0,new Set(g.path).size-ns);
+const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops.slice(0,g.ab+1)).size;g.nAB=g.ab+1;g.skip=Math.max(0,new Set(g.path.slice(0,g.pab+1)).size-ns);
+const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
 g.name=g.skip?'Stops at '+ns+', skips '+g.skip:ns===2?'Non-stop':'All stations';});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
-out.sort((a,b)=>a.stops.length-b.stops.length||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
-function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
+out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
+function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),line=$('jpln').value,LN=lineOf(line),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
 if(!A||!B){const v=(!A?$('jpa'):$('jpb')).value.trim(),lv=v.toLowerCase(),sug=JN.filter(n=>n.toLowerCase().includes(lv)).slice(0,8);
 box.innerHTML='<p class="meta">No station called “'+esc(v)+'”.'+(sug.length&&lv?' Did you mean '+sug.map(esc).join(', ')+'?':' Pick a name from the list.')+'</p>';return;}
-if(A==='*'&&B==='*'){box.innerHTML='<p class="meta">Choose a station in at least one of the boxes.</p>';return;}
-if(A===B){box.innerHTML='<p class="meta">Choose two different stations.</p>';return;}
+if(A==='*'&&B==='*'&&!line){box.innerHTML='<p class="meta">Choose a station in at least one of the boxes, or choose a line.</p>';return;}
+if(LN){const off=[A,B].filter(n=>n!=='*'&&!LN.st.includes(n));if(off.length){box.innerHTML='<p class="meta">'+off.map(esc).join(' and ')+(off.length>1?' are':' is')+' not on '+esc(line+' '+LN.n)+'. Choose a station from the list, or choose Any line.</p>';return;}}
+if(A===B&&A!=='*'){box.innerHTML='<p class="meta">Choose two different stations.</p>';return;}
 if(day==='date'&&(!date||date<ALL.feed[0]||date>ALL.feed[1])){box.innerHTML='<p class="meta">Choose a date between '+esc(niceDate(ALL.feed[0]))+' and '+esc(niceDate(ALL.feed[1]))+', the period this timetable covers.</p>';return;}
 $('jpa').value=A==='*'?'All origins':A;$('jpb').value=B==='*'?'All destinations':B;
-if(push){const q={from:A,to:B,day};if(day==='date')q.date=date;history.replaceState(null,'','#'+new URLSearchParams(q).toString());}
-JR={A,B,day,date,G:jpSearch(A,B,day,date),all:false,stop:'',skip:''};jsel=-1;jpDraw();}
+if(push){const q={from:A,to:B,day};if(day==='date')q.date=date;if(line)q.line=line;if(ONW&&B!=='*')q.onward='1';// saving the search in the address fails inside some embedded previews; the search still runs
+try{history.replaceState(null,'','#'+new URLSearchParams(q).toString());}catch(e){}}
+JR={A,B,day,date,line,onw:ONW&&B!=='*',G:jpSearch(A,B,day,date,line,ONW&&B!=='*'),all:false,stop:'',skip:''};jsel=-1;jpDraw();}
 const toTxt=()=>JR.B==='*'?' to all destinations':' to '+JR.B;
 const fromTxt=()=>JR.A==='*'?'all origins':JR.A;
+const lineTxt=()=>JR.line?' on '+JR.line:'';
 const whenTxt=()=>JR.day==='date'?' on '+niceDate(JR.date):JR.day==='wk'?' on weekdays':JR.day==='5'?' on Saturdays':JR.day==='6'?' on Sundays':'';
-function jpDraw(){const box=$('jpr'),{A,B,G}=JR;
-if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+esc(fromTxt())+esc(toTxt())+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
-// stopping-pattern search: stations a service must stop at, or must run through without stopping
-const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
-if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;
-const mids=orderOf(G.map(g=>g.path)).filter(n=>n!==A&&n!==B);
+let JKEY='';
+function jpDraw(){const box=$('jpr'),{A,B,G}=JR,key=A+'|'+B,same=key===JKEY,sc=document.querySelector('#jpdia,#jps'),sx=same&&sc?sc.scrollLeft:0,sy=scrollY,bh=box.offsetHeight;JKEY=key;
+if(same)box.style.minHeight=bh+'px';try{jpDraw0();}finally{box.style.minHeight='';}
+if(same){const s2=document.querySelector('#jpdia,#jps');if(s2)s2.scrollLeft=sx;scrollTo(scrollX,sy);}}
+function jpPrep(G){const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
 const used=new Set(F.flatMap(g=>g.stops)),hid=new Set(),runs=new Map();
 F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j>i){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
-F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));
+F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));return{F,hid,runs};}
+// the diagram box keeps one size whether or not stops after the destination are shown:
+// lay out the other state once, measure it, and size the box for the larger of the two
+const DIMS=new Map();
+function jpDims(F){const k0=[JR.A,JR.B,JR.day,JR.date,JR.line,JR.stop,JR.skip].join('|'),k=k0+'|'+!JR.onw,m=()=>({d:$('jpdia').offsetHeight,l:$('jplg').offsetHeight});
+if(JR.B!=='*'&&!DIMS.has(k)){const keep=JR,js=jsel;let o={d:0,l:0};
+try{JR={...keep,onw:!keep.onw,G:jpSearch(keep.A,keep.B,keep.day,keep.date,keep.line,!keep.onw)};jsel=-1;const F2=jpPrep(JR.G).F;if(F2.length){jpDia(F2,()=>{});o=m();}}catch(e){}
+JR=keep;jsel=js;DIMS.set(k,o);}
+return[k0+'|'+JR.onw,DIMS.get(k)||{d:0,l:0}];}
+function jpDraw0(){const box=$('jpr'),{A,B,G}=JR;
+if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+esc(fromTxt())+esc(toTxt())+esc(lineTxt())+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
+// stopping-pattern search: stations a service must stop at, or must run through without stopping
+const {F,hid,runs}=jpPrep(G);
+if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;
+const mids=orderOf(G.map(g=>g.path)).filter(n=>n!==A&&n!==B);
 const opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
 box.innerHTML='<div class="jpfl"><label>Must stop at<select id="jps1">'+opt('','Any station',!JR.stop)+mids.map(n=>opt(n,n,n===JR.stop)).join('')+'</select></label>'
 +'<label>Must run through without stopping at<select id="jps2">'+opt('','Any station',!JR.skip)+mids.map(n=>opt(n,n,n===JR.skip)).join('')+'</select></label></div>'
-+'<p class="meta" id="jpm"></p><div class="view" id="jpv" role="group" aria-label="View"><button data-v="d" aria-pressed="'+(jview==='d')+'">Line diagram</button><button data-v="g" aria-pressed="'+(jview==='g')+'">Grid</button></div><div id="jpbody"></div>'
++'<p class="meta" id="jpm"></p><div class="jpx">'+(B==='*'?'':'<button type="button" id="jpon" aria-pressed="'+JR.onw+'"><span'+(JR.onw?' class="off"':'')+'>Show stops after '+esc(B)+'</span><span'+(JR.onw?'':' class="off"')+'>Hide stops after '+esc(B)+'</span></button>')+(JR.onw?'<div class="jk"><svg width="25" height="8" aria-hidden="true"><line x1="0" y1="4" x2="25" y2="4" style="stroke:var(--muted)" stroke-width="4" stroke-dasharray="4 3"/></svg>After '+esc(JR.B)+'</div>':'')+'</div><div id="jpbody"></div>'
 +'<h3 id="jpth"></h3><div class="tw dep"><table id="jpt"></table></div><div class="ctl" id="jpmore"></div><div id="jpsw2" hidden><h3 id="jpsh"></h3><div class="tw"><table id="jpst"></table></div></div>';
 $('jps1').onchange=e=>{JR.stop=e.target.value;jpDraw();};$('jps2').onchange=e=>{JR.skip=e.target.value;jpDraw();};
-document.querySelectorAll('#jpv button').forEach(b=>b.onclick=()=>{jview=b.dataset.v;jpDraw();});
+if($('jpon'))$('jpon').onclick=()=>{ONW=!JR.onw;const st=JR.stop,sk=JR.skip;jpRun();if(JR&&JR.G){JR.stop=st;JR.skip=sk;jpDraw();}};
 const nRuns=F.reduce((s,g)=>s+g.runs.length,0),rare=F.filter(g=>!g.reg).length;
-$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+fromTxt()+toTxt()+whenTxt()+', direct only'+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
-if(!F.length){$('jpv').hidden=true;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
+$('jpm').hidden=!!F.length;$('jpm').textContent=(F.length?F.length+' stopping pattern'+(F.length>1?'s':'')+' and '+nRuns.toLocaleString()+' distinct runs from '+fromTxt()+toTxt()+lineTxt()+whenTxt()+', direct only'+(JR.onw?', with each service\'s stops after '+JR.B:'')+(F.length<G.length?' (filtered from '+G.length+')':'')+'. Select a pattern to see only its times.'+(rare?' Patterns marked rare never run at least once a week for two weeks in a row.':'')+(hid.size?' Not shown, as none of these patterns stop there: '+[...runs.values()].map(([a,b,n])=>n>1?a+' to '+b+' ('+n+' stations)':a).join(', ')+'.':''):'No stopping pattern matches those stations. Change the filters above.');
+if(!F.length){if($('jpon'))$('jpon').hidden=!JR.onw;$('jpth').hidden=true;$('jpt').parentNode.hidden=true;return;}
 const pick=k=>{jsel=jsel===k?-1:k;JR.all=false;jpDraw();};
-if(jview==='d'){let ok=true;try{jpDia(F,pick);}catch(e){ok=false;}if(!ok){jview='g';return jpDraw();}}else jpGrid(F,pick);
+try{const [dk,o]=jpDims(F);jpDia(F,pick);const me={d:$('jpdia').offsetHeight,l:$('jplg').offsetHeight},d=Math.max(o.d,me.d),l=Math.max(o.l,me.l);DIMS.set(dk,me);
+$('jpdia').style.minHeight=d+'px';$('jplg').style.minHeight=l+'px';}catch(e){$('jpbody').innerHTML='<p class="meta">The diagram could not be drawn for this search. The departures below are complete.</p>';}
 jpTable(F);}
 function jpDia(F,pick){const {G}=JR,body=$('jpbody');body.innerHTML='<div id="jpdw"><div id="jpdia"></div><div id="jplg"></div></div>';
 const rowsN=orderOf(F.map(g=>g.vpath)),ix=new Map(rowsN.map((n,i)=>[n,i]));
 const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n=>ix.get(n)),g.runs.length,0,[],g.vpath.map(n=>ix.get(n)),undefined,[g.reg,g.reg]])};
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
-colorOf:j=>jcol(F[j]),
-open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
-function jpGrid(F,pick){const {A,B,G}=JR,body=$('jpbody');
-body.innerHTML='<div class="key"><span><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5" style="fill:var(--bg);stroke:var(--ink)" stroke-width="2.5"/></svg>Stops</span><span><svg width="22" height="16" aria-hidden="true"><line x1="11" y1="0" x2="11" y2="16" style="stroke:var(--ink)" stroke-width="3"/><line x1="7" y1="8" x2="15" y2="8" style="stroke:var(--ink)" stroke-width="1.5"/></svg>Passes without stopping</span><span><svg width="22" height="16" aria-hidden="true"><line x1="2" y1="8" x2="20" y2="8" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="3 3"/></svg>Takes another route</span></div><div class="jgrid"><div class="names" id="jpn"></div><div class="scroll" id="jps"></div></div><div class="jleg" id="jpl"></div>';
-const rowsN=orderOf(F.map(g=>g.vpath)),Y={};rowsN.forEach((n,i)=>Y[n]=HH+i*RH+RH/2);const H=HH+rowsN.length*RH+10;
-const zebra=(svg,w)=>rowsN.forEach((n,i)=>{if(i%2)el('rect',{x:0,y:HH+i*RH,width:w,height:RH,style:'fill:var(--band);opacity:.6'},svg);});
-const s1=el('svg',{width:172,height:H},$('jpn'));zebra(s1,172);
-rowsN.forEach(n=>{el('text',{x:4,y:Y[n],'dominant-baseline':'central',style:'font-size:14px;fill:var(--ink)'+(n===A||n===B||n===JR.stop||n===JR.skip?';font-weight:800':'')},s1).textContent=n;});
-const W=F.length*CW+8,s2=el('svg',{width:W,height:H,role:'img','aria-label':'Stopping patterns from '+fromTxt()+toTxt()},$('jps'));zebra(s2,W);
-F.forEach((g,k)=>{const gi=G.indexOf(g),c=jcol(g),x=k*CW+CW/2+4,stops=new Set(g.stops),ferry=(ALL.F||[]).some(L=>L.k===g.line);
-const gg=el('g',{class:'col'+(gi===jsel?' on':''),style:'cursor:pointer',tabindex:0,role:'button','aria-label':'Pattern '+g.no+', '+g.name+', '+g.runs.length+' runs'},s2);
-el('rect',{class:'bg',x:k*CW+4,y:0,width:CW,height:H,rx:4},gg);
-const w=g.no>9?20:16;el('rect',{x:x-w/2,y:HH/2-8,width:w,height:16,rx:8,fill:c},gg);el('text',{x,y:HH/2+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:10.5px;font-weight:800;fill:#fff'},gg).textContent=g.no;
-let hk=0;for(let q=1;q<g.vpath.length;q++){const u=g.vpath[q-1],v=g.vpath[q];if(u===v)continue;const y1=Y[u],y2=Y[v],lo=Math.min(y1,y2),hi=Math.max(y1,y2);
-// straight through if nothing lies between, or another pattern shows the same track with those stations on it
-const mid=rowsN.filter(n=>Y[n]>lo&&Y[n]<hi).sort((a,b)=>(Y[a]-Y[b])*(y2>y1?1:-1));
-const thru=!mid.length||!ferry&&F.some(h=>{const P=h.vpath;for(let i=0;i<P.length;i++){if(P[i]!==u)continue;const s=P.slice(i+1,i+2+mid.length);if(s.length===mid.length+1&&s[mid.length]===v&&mid.every((n,t)=>s[t]===n))return true;}return false;});
-if(thru){el('line',{x1:x,x2:x,y1,y2,stroke:c,'stroke-width':3},gg);mid.forEach(n=>{if(!stops.has(n))el('line',{x1:x-4,x2:x+4,y1:Y[n],y2:Y[n],stroke:c,'stroke-width':1.5},gg);});}
-else{const o=(hk++%2?-11:11),sg=y2>y1?1:-1,rr=Math.min(8,Math.abs(y2-y1)/2);el('path',{d:'M'+x+' '+y1+'Q'+(x+o)+' '+y1+' '+(x+o)+' '+(y1+sg*rr)+'V'+(y2-sg*rr)+'Q'+(x+o)+' '+y2+' '+x+' '+y2,fill:'none',stroke:c,'stroke-width':2,'stroke-dasharray':'3 3','stroke-linecap':'round'},gg);}}
-g.vpath.forEach(n=>{if(!stops.has(n))el('line',{x1:x-4,x2:x+4,y1:Y[n],y2:Y[n],stroke:c,'stroke-width':1.5},gg);});
-g.stops.forEach(n=>el('circle',{cx:x,cy:Y[n],r:6,stroke:c,'stroke-width':2.5,style:'fill:var(--bg)'},gg));
-el('title',{},gg).textContent='Pattern '+g.no+': '+g.name+' · '+g.runs.length+' runs · typically '+dur(g.dur);
-gg.addEventListener('click',()=>pick(gi));gg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(gi);}});});
-const lg=$('jpl');F.forEach(g=>{const gi=G.indexOf(g),b=document.createElement('button');if(gi===jsel)b.setAttribute('aria-pressed','true');
-b.innerHTML='<span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span><span><b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+'</small></span>';
-b.onclick=()=>pick(gi);lg.appendChild(b);});}
+colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,after:JR.onw?ix.get(JR.B):null,
+open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
 $('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+(A==='*'?'Arrivals':'Departures')+' from '+fromTxt()+toTxt()+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
@@ -671,10 +666,23 @@ let t='<thead><tr><th>Days</th>'+runs.map(r=>'<th>'+esc(r.lab)+'</th>').join('')
 t+='<tr><th scope="row">To</th>'+runs.map(r=>'<td>'+esc(r.dest)+'</td>').join('')+'</tr>';
 rows.forEach((n,i)=>{const end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);t+='<tr'+(out?' class="out"':'')+'><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+runs.map(r=>{const k=r.full.indexOf(n);return'<td'+(end?' style="font-weight:800!important"':'')+'>'+(k<0?'':hm2(r.ftm[k]))+'</td>';}).join('')+'</tr>';});
 $('jpst').innerHTML=t+'</tbody>';}
+// run the search from the button and the Enter key, not a form submit: embedded previews block form submits
 $('jpf').addEventListener('submit',e=>{e.preventDefault();if(ALL)jpRun();});
+$('jpgo').onclick=()=>{if(ALL)jpRun();};
+$('jpf').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.tagName==='INPUT'){e.preventDefault();if(ALL)jpRun();}});
 $('jpsw').onclick=()=>{const sw=v=>v.trim().toLowerCase()==='all destinations'?'All origins':v.trim().toLowerCase()==='all origins'?'All destinations':v;const a=$('jpa').value;$('jpa').value=sw($('jpb').value);$('jpb').value=sw(a);if(ALL&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpd').onchange=()=>{jpDays();if(JR)jpRun();};
+$('jpln').onchange=()=>{if(JR)jpRun();};
 $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
+// three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
+const TABS=['search','lines','map'],MAPSRC='map.html';let tab='search';
+function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
+function setTab(t){if(!TABS.includes(t))t='search';tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
+document.body.classList.toggle('maptab',t==='map');$('tip').style.display='none';
+if(t==='map'){const f=$('mapf');if(!f.src)f.src=MAPSRC;scrollTo(0,0);requestAnimationFrame(fitMap);}}
+document.querySelectorAll('.tabs button').forEach((b,i,all)=>{b.onclick=()=>{setTab(b.dataset.t);saveState();};
+b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const n=all[(i+d+all.length)%all.length];n.focus();n.click();};});
+addEventListener('resize',fitMap);
 const ln=$('lines'),md=$('modes');
 const reset=()=>{sel=-1;row=-1;brSel=new Set();$('tt').hidden=true;};
 function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L.br.length>1);if(box.hidden)return;
@@ -683,11 +691,13 @@ const all=document.createElement('button');all.textContent='All';all.setAttribut
 L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]+'<small>'+b[1]+'</small>';bt.setAttribute('aria-pressed',brSel.has(i));bt.onclick=()=>{brSel.has(i)?brSel.delete(i):brSel.add(i);if(brSel.size===L.br.length)brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});}
 function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span>'+L.n;b.setAttribute('aria-pressed',i===cur);
 b.onclick=()=>{cur=i;reset();[...ln.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i));brs();draw();};ln.appendChild(b);});}
-$('flip').onclick=()=>{flip=!flip;$('flip').setAttribute('aria-pressed',flip);draw();if(sel>=0){const tr=D[cur].p[sel][3];const pd=flip?1:0;if(tr.some(t=>t[0]===pd)){dir=pd;tt();}}};
-document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#view button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw();});
-$('sort').onclick=()=>{byRoute=!byRoute;$('sort').setAttribute('aria-pressed',byRoute);draw();};
 $('rare').onclick=()=>{showRare=!showRare;draw();};
 fetch('data/patterns.json?v=__VER__').then(r=>r.json()).then(j=>{ALL=j;D=ALL.I;md.innerHTML='';
+if(SAVED&&ALL[SAVED.mode]){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
+if(SAVED.flip)flip=true;}
 MODES.forEach(([m,lab])=>{const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m];cur=0;reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});
-chips();brs();draw();jpInit();}).catch(()=>{$('meta').textContent='Could not load the timetable data. Refresh to try again.';});
+chips();brs();draw();jpInit();
+setTab(location.hash&&new URLSearchParams(location.hash.slice(1)).get('from')?'search':(SAVED&&SAVED.tab)||'search');
+// back to the same spot on the page, once the drawings are in
+if(SAVED&&SAVED.y&&!location.hash&&tab!=='map')requestAnimationFrame(()=>scrollTo(0,SAVED.y));}).catch(()=>{$('meta').textContent='Could not load the timetable data. Refresh to try again.';});
 </script></body></html>

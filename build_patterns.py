@@ -218,6 +218,9 @@ def build(tlist,phys,fixed=None,gnb=None):
             for p in ps:
                 e=[x for x in p if x in rk]
                 if len(e)>=2 and rk[e[0]]!=rk[e[-1]]: orient[p]=0 if rk[e[0]]<rk[e[-1]] else 1
+        if fixed_key=='T7':
+            # T7 by where the train goes: direction 0 runs to or through Olympic Park, everything else heads to Lidcombe or Central
+            for p in ps: orient[p]=0 if 'Olympic Park' in p[1:] else 1
         opc=sorted([(p if orient[p]==0 else p[::-1],pats[p]) for p in ps],key=lambda x:-x[1])
         lay=dd(max(opc,key=lambda x:x[1]*len(set(x[0])))[0]); allst=set(s for p,_ in opc for s in p); changed=True
         while changed and len(lay)<len(allst):
