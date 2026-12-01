@@ -134,6 +134,9 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #jpst td,#jpst thead th{min-width:62px}
 #jpst tr.out th,#jpst tr.out td{color:var(--muted)}
 #jpst tr.pt th,#jpst tr.pt td{background:var(--band)}
+/* takes another route: a line down the middle of the time column, joining up across rows */
+#jpst tbody td{text-align:center}
+#jpst td.alt{background:linear-gradient(var(--muted),var(--muted)) no-repeat 50% 0/1.5px 100%}
 #jpskc{margin:4px 0 8px}
 .jpfl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
 .jpfl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
@@ -366,10 +369,13 @@ S.forEach(s=>{if(rev(s.path)<0)return;const parts=[];let P=s.path;for(let r=rev(
 const ok=parts.filter(q=>q.length>1&&fwd(q)>=0);s.path=(ok.length?ok:parts).reduce((a,b)=>b.length>a.length?b:a);});}
 S.forEach(s=>{s.ends=[s.path[0],s.path[s.path.length-1]];});
 if(CC0>=0){const inCC=new Set(CCid.slice(1).filter(i=>i>=0)),core=new Set(['Museum','St James','Circular Quay'].map(n=>L.st.indexOf(n)).filter(i=>i>=0)),ix=n=>CCid.indexOf(n);
+S.forEach(s=>{s.path0=s.path;});
 S.forEach(s=>{const P=s.path;for(let i=0;i<P.length;i++){if(!inCC.has(P[i]))continue;let k=i;while(k+1<P.length&&inCC.has(P[k+1]))k++;const R=P.slice(i,k+1);
 if(!R.some(n=>core.has(n))){i=k;continue;}const before=P[i-1]===CC0,after=P[k+1]===CC0,seq=(before?[CC0]:[]).concat(R,after?[CC0]:[]);
 const cw=seq.length>1?(ix(seq[1])-ix(seq[0])+6)%6===1:true;s.loop={cw,via:cw?'Town Hall':'Museum'};
 const np=before&&after?P.slice(0,i).concat(P.slice(k+2)):before?P.slice(0,i):after?P.slice(k+1):[];s.path=np;if(np.length<2)s.ccOnly=1;break;}});}
+// a search between two City Circle stations is all loop: draw it as it is rather than as loop tags with nothing left
+if(S.length&&S.every(s=>s.ccOnly))S.forEach(s=>{s.path=s.path0;delete s.ccOnly;delete s.loop;});
 S.nCC=S.filter(s=>s.ccOnly).length;for(let i=S.length-1;i>=0;i--)if(S[i].ccOnly)S.splice(i,1);
 // a rare pattern running against the busier flow on the same track stops where the clash starts
 const flow=new Map();S.forEach(s=>{for(let i=1;i<s.path.length;i++){const k=s.path[i-1]+'>'+s.path[i];flow.set(k,(flow.get(k)||0)+s.n);}});
@@ -378,6 +384,8 @@ const flow=new Map();S.forEach(s=>{for(let i=1;i<s.path.length;i++){const k=s.pa
 const against=(u,w)=>(flow.get(w+'>'+u)||0)>(flow.get(u+'>'+w)||0);
 S.forEach(s=>{const P=s.path;for(let i=1;i<P.length;i++){if(!against(P[i-1],P[i]))continue;let j=i;while(j<P.length&&against(P[j-1],P[j]))j++;
 if(j-i<=3&&j<P.length-1&&i>=2){s.path=P.slice(0,i).concat(P.slice(i,j).map(n=>n+3000),P.slice(j));}else if(i>=2)s.path=P.slice(0,i);else if(j<P.length)s.path=P.slice(j-1);else s.drop=1;break;}});}
+// never drop every pattern (Town Hall to Central: all of them run against the loop's main flow)
+if(S.length&&S.every(s=>s.drop))S.forEach(s=>{delete s.drop;});
 S.nDrop=S.filter(s=>s.drop).length;for(let i=S.length-1;i>=0;i--)if(S[i].drop)S.splice(i,1);
 {const sp=SPLIT[L.k];if(sp){const at=L.st.indexOf(sp.at),side=new Set(sp.side.map(n=>L.st.indexOf(n)));const br=new Set((sp.branch||[]).map(n=>L.st.indexOf(n)));S.forEach(s=>{const P=s.path,isB=i=>side.has(P[i-1])||side.has(P[i+1]),hs=P.map((n,i)=>n===at?i:-1).filter(i=>i>=0);
 s.path=P.map((n,i)=>{if(n===at)return isB(i)?n+2000:n;if(br.has(n)&&hs.length){const h=hs.reduce((a,b)=>Math.abs(b-i)<Math.abs(a-i)?b:a);return isB(h)?n+2000:n;}return n;});});}}
@@ -714,25 +722,54 @@ const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.create
 // stop-by-stop times for the selected pattern
 const sw=$('jpsw2');sw.hidden=jsel<0;if(jsel<0)return;const g=G[jsel],runs=g.runs.slice(0,250);
 $('jpsh').textContent='Pattern '+g.no+': times at every stop, whole trip'+(g.runs.length>runs.length?' (first '+runs.length+' runs)':'');
-// a run through the City Circle passes Central twice: each visit gets its own row, so the loop sits between
-// the two Central rows. Visits are numbered from the end of the trip (outbound) or the start (inbound),
-// whichever gives one order that every run fits
 $('jpskc').innerHTML=jpBtn('jpskp',true,SKP,'Show skipped stops','Hide skipped stops');$('jpskp').onclick=()=>{SKP=!SKP;jpTable(F);saveState();};
-// with skipped stops shown each run follows its whole course: a station it runs through gets a dash, or its passing
-// time where the feed gives one (the row is then tinted); without, only the stations it calls at
-const seqOf=r=>{if(!SKP)return{q:r.full,at:r.full.map((_,i)=>i)};const c=r.course();let k=0;const at=c.map(n=>{if(k<r.full.length&&n===r.full[k])return k++;return -1;});
- return k===r.full.length?{q:c,at}:{q:r.full,at:r.full.map((_,i)=>i)};};
-const tagSeq=(f,fromEnd)=>f.map((n,i)=>{let c=0;const a=fromEnd?f.slice(i+1):f.slice(0,i);a.forEach(x=>{if(x===n)c++;});return n+'#'+c;});
-const fits=(rows,sq)=>sq.every(q=>{let last=-1;return q.every(x=>{const k=rows.indexOf(x);if(k<=last)return false;last=k;return true;});});
+// each run's list of rows: the stations it calls at, or with skipped stops shown its whole course (a station it
+// runs through gets a dash, or its passing time where the feed gives one, and the row is then tinted)
+// rows always follow each run's whole course, so the order comes from the track itself; rows nobody calls at are
+// dropped again below unless skipped stops are shown
+const seqOf=r=>{const plain={q:r.full,at:r.full.map((_,i)=>i)};const c=r.course();let k=0;const at=c.map(n=>{if(k<r.full.length&&n===r.full[k])return k++;return -1;});
+ if(k!==r.full.length)return plain;
+ // only the part of the course this run covers, from its first stop to its last
+ const a0=at.indexOf(0),a1=at.indexOf(r.full.length-1);return{q:c.slice(a0,a1+1),at:at.slice(a0,a1+1)};};
 const SQ=new Map(runs.map(r=>[r,seqOf(r)]));
-let tagged,rows;for(const fe of [true,false]){tagged=new Map(runs.map(r=>[r,tagSeq(SQ.get(r).q,fe)]));const sq=new Map();tagged.forEach(q=>sq.set(q.join('>'),q));rows=orderOf([...sq.values()]);if(fits(rows,[...sq.values()]))break;}
-const nm=x=>x.slice(0,x.lastIndexOf('#')),ra=A==='*'?0:rows.findIndex(x=>nm(x)===A),rbl=rows.map(nm).lastIndexOf(B),rb=B==='*'?rows.length-1:rbl;
+// one row order every run fits: runs are merged in one at a time (busiest first), lining each up with the rows so far
+// and adding rows only for stations not yet lined up. A station a run comes back to (Central after the City
+// Circle) gets a second row, so loops sit in their place instead of falling to the bottom
+const uniq=new Map();runs.forEach(r=>{const q=SQ.get(r).q,k=q.join('>');if(!uniq.has(k))uniq.set(k,{q,n:0,map:null});uniq.get(k).n++;});
+const order=[...uniq.values()].sort((a,b)=>b.n-a.n||b.q.length-a.q.length);let rows=[];
+order.forEach(u=>{const R=rows,Q=u.q,n=R.length,m=Q.length,L=Array.from({length:n+1},()=>new Int16Array(m+1));
+ for(let a=n-1;a>=0;a--)for(let b=m-1;b>=0;b--)L[a][b]=R[a]===Q[b]?L[a+1][b+1]+1:Math.max(L[a+1][b],L[a][b+1]);
+ // which stations line up with existing rows
+ const mt=[];{let a=0,b=0;while(a<n&&b<m){if(R[a]===Q[b]){mt.push(b);a++;b++;}else if(L[a+1][b]>=L[a][b+1])a++;else b++;}}
+ const f=mt.length?mt[0]:m,l=mt.length?mt[mt.length-1]:-1;
+ // stations before a run joins the rows go at the top, stations after it leaves go at the bottom, as in a
+ // printed timetable; only stations between two it shares stay in among the rows
+ const pre=[],mid=[],oldTo=new Array(n),qTo=new Array(m);let a=0,b=f;
+ while(a<n||b<=l){if(a<n&&b<=l&&R[a]===Q[b]){oldTo[a]=qTo[b]=mid.length;mid.push(R[a]);a++;b++;}
+  else if(b>l||(a<n&&L[a+1][b]>=L[a][b+1])){oldTo[a]=mid.length;mid.push(R[a]);a++;}
+  else{qTo[b]=mid.length;mid.push(Q[b]);b++;}}
+ let out;if(!mt.length){out=[...R,...Q];for(let x=0;x<n;x++)oldTo[x]=x;for(let x=0;x<m;x++)qTo[x]=n+x;}
+ else{const P=f;out=[...Q.slice(0,f),...mid,...Q.slice(l+1)];for(let x=0;x<f;x++)qTo[x]=x;for(let x=0;x<n;x++)oldTo[x]+=P;
+  for(let x=f;x<=l;x++)qTo[x]+=P;for(let x=l+1;x<m;x++)qTo[x]=P+mid.length+(x-l-1);}
+ order.forEach(v=>{if(v.map)v.map=v.map.map(x=>oldTo[x]);});u.map=qTo;rows=out;});
+// a run's first or last station sits in the copy of that row nearest the rest of its trip (a train starting at
+// Central without the loop uses the Central row next to Redfern, not the one above the City Circle)
+uniq.forEach(u=>{const M=u.map,n=M.length;if(n<2)return;const same=(ri,lo,hi)=>{let best=ri;for(let j=lo+1;j<hi;j++)if(rows[j]===rows[ri])best=j;return best;};
+ M[0]=same(M[0],M[0],M[1]);let best=M[n-1];for(let j=M[n-1]-1;j>M[n-2];j--)if(rows[j]===rows[M[n-1]])best=j;M[n-1]=best;});
+{const used=new Set();uniq.forEach(u=>u.map.forEach((ri,k)=>{const at=SQ.get(runs.find(r=>SQ.get(r).q===u.q)).at;if(SKP||at[k]>=0)used.add(ri);}));
+ const keep=rows.map((_,i)=>i).filter(i=>used.has(i)),re=new Map(keep.map((i,j)=>[i,j]));rows=keep.map(i=>rows[i]);
+ uniq.forEach(u=>{u.map=u.map.map(ri=>re.has(ri)?re.get(ri):-1);});}
+const posOf=new Map(runs.map(r=>{const u=uniq.get(SQ.get(r).q.join('>')),pm=new Map();u.map.forEach((ri,k)=>{if(ri>=0)pm.set(ri,k);});const v=u.map.filter(x=>x>=0);return[r,{pm,lo:Math.min(...v),hi:Math.max(...v)}];}));
+const ra=A==='*'?0:rows.indexOf(A),rb=B==='*'?rows.length-1:rows.lastIndexOf(B);
 let t='<thead><tr><th>Days</th>'+runs.map(r=>'<th>'+esc(r.lab)+'</th>').join('')+'</tr></thead><tbody>';
 t+='<tr><th scope="row">To</th>'+runs.map(r=>'<td>'+esc(r.dest)+'</td>').join('')+'</tr>';
-rows.forEach((tg,i)=>{const n=nm(tg),end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);let pt=false;
- const cells=runs.map(r=>{const k=tagged.get(r).indexOf(tg);if(k<0)return'';const s2=SQ.get(r).at[k];if(s2>=0)return hm2(r.ftm[s2]);
-  const pass=r.pass&&r.pass[k];if(pass!=null){pt=true;return hm2(pass);}return'–';});
- t+='<tr class="'+(out?'out':'')+(pt?' pt':'')+'"><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+cells.map(v=>'<td'+(end?' style="font-weight:800!important"':'')+'>'+v+'</td>').join('')+'</tr>';});
+rows.forEach((n,i)=>{const end=n===A||n===B,out=i<Math.min(ra,rb)||i>Math.max(ra,rb);let pt=false;
+ const cells=runs.map(r=>{const P=posOf.get(r),k=P.pm.get(i);
+  if(k!=null){const s2=SQ.get(r).at[k];if(s2>=0)return[hm2(r.ftm[s2])];const pass=r.pass&&r.pass[k];if(pass!=null){pt=true;return[hm2(pass)];}return['–'];}
+  if(i<P.lo||i>P.hi)return[''];
+  // within the trip but off its course: it takes another route here (vertical line)
+  return['','alt'];});
+ t+='<tr class="'+(out?'out':'')+(pt?' pt':'')+'"><th scope="row"'+(end?' style="font-weight:800"':'')+'>'+esc(n)+'</th>'+cells.map(([v,c])=>'<td'+(c?' class="'+c+'"':'')+(end?' style="font-weight:800!important"':'')+'>'+v+'</td>').join('')+'</tr>';});
 $('jpst').innerHTML=t+'</tbody>';}
 // run the search from the button and the Enter key, not a form submit: embedded previews block form submits
 $('jpf').addEventListener('submit',e=>{e.preventDefault();if(ALL)jpRun();});
