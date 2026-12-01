@@ -136,6 +136,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #jpst tr.pt th,#jpst tr.pt td{background:var(--band)}
 /* takes another route: a line down the middle of the time column, joining up across rows */
 #jpst tbody td{text-align:center}
+.thru{margin:0 3px;color:var(--muted);font-weight:700}
 #jpst td.alt{background:linear-gradient(var(--muted),var(--muted)) no-repeat 50% 0/1.5px 100%}
 #jpskc{margin:4px 0 8px}
 .jpfl{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
@@ -278,7 +279,21 @@ function detour(seq){let a=seq[0],b=seq[seq.length-1];if(a===b&&seq.length>3)ret
 if(Math.abs(X[a]-X[b])<1){const mid=seq.slice(1,-1);mid.forEach((n,i)=>{const f=(i+1)/(mid.length+1);X[n]=X[a]+(X[b]-X[a])*f;Y[n]=Y[a]+(Y[b]-Y[a])*f;LN[n]=LN[a];});for(let q=1;q<seq.length;q++)E.get(ek(seq[q-1],seq[q])).pts=[{n:seq[q-1]},{n:seq[q]}];return;}
 if(X[a]>X[b]){seq=[...seq].reverse();a=seq[0];b=seq[seq.length-1];}
 const mid=seq.slice(1,-1),m=mid.length,k0=Math.max(LN[a][1],LN[b][1]);
-const fixedS=LN[a][1]?LN[a][0]:LN[b][1]?LN[b][0]:0,gs=fixedS||(m?sideOf(a,mid):1);
+// a section from the main line to a side row runs on that side row up to where it joins, rather than on a row
+// further out that would cross everything between (Sydenham trains: Redfern, Erskineville ... Sydenham, Wolli Creek)
+{const onRow=(e,f)=>LN[e][1]>0&&LN[f][1]===0;let hi=onRow(b,a)?b:onRow(a,b)?a:null;
+ if(m&&hi!=null){const lo=hi===b?a:b,[sh,kh]=LN[hi],x0=Math.min(X[a],X[b]),x1=Math.max(X[a],X[b]);
+  const clear=!(lanes.get(lk(sh,kh))||[]).some(([p,q])=>p<x1-DX*.6&&q>x0+DX*.6)&&!Object.keys(X).some(n=>LN[n][0]===sh&&LN[n][1]===kh&&X[n]>x0+.5&&X[n]<x1-.5);
+  if(clear){const kk=SPW(ek(lo,hi===b?mid[0]:mid[m-1]),E.get(ek(lo,hi===b?mid[0]:mid[m-1])).c),h=hi===b?1:-1,C=cols(lo,h,sh,kk);
+   const f0=h>0?C.cmax+tg(sh,h):C.cmin-tg(sh,h),xe=X[hi]-h*DX*.8;let need=(m-1)*DX;if(h*(xe-f0)<need){stretch(h>0?X[hi]:X[lo],need-h*(xe-f0)+DX*.5);}
+   const xs=h>0?C.cmax+tg(sh,h):C.cmin-tg(sh,h),xf=X[hi]-h*DX*.8,ord=hi===b?mid:[...mid].reverse();
+   ord.forEach((n,i)=>{X[n]=m===1?(xs+xf)/2:xs+(xf-xs)*i/(m-1);Y[n]=Y[hi];LN[n]=[sh,kh];});occ(sh,kh,Math.min(X[lo],X[hi]),Math.max(X[lo],X[hi]));
+   useCol(lo,h,sh,kk);const first=hi===b?mid[0]:mid[m-1],lastm=hi===b?mid[m-1]:mid[0];
+   const e1=E.get(ek(lo,first));e1.pts=[{n:lo},{n:first}];e1.cn=[{n:lo,cx:{x:C.Xc},h,ly:Y[hi],w:kk}];
+   for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];
+   E.get(ek(lastm,hi)).pts=[{n:lastm},{n:hi}];return;}}}
+let pfd=0;for(const t of S){const ia=t.path.indexOf(a),ib=t.path.indexOf(b);if(ia<0||ib<0)continue;for(const n of t.path)if(n in Y&&LN[n][1]>0)pfd+=Math.sign(Y[n]);}pfd=Math.sign(pfd);
+const fixedS=LN[a][1]?LN[a][0]:LN[b][1]?LN[b][0]:0,gs=fixedS||pfd||(m?sideOf(a,mid):1);
 const ka=SPW(ek(a,m?mid[0]:b),E.get(ek(a,m?mid[0]:b)).c),kb=SPW(ek(m?mid[m-1]:a,b),E.get(ek(m?mid[m-1]:a,b)).c);
 const lane=s=>{let k=k0+1;while(!free(s,k,X[a],X[b]))k++;return k;};
 let s=gs,k=lane(gs);if(!fixedS){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
@@ -307,7 +322,9 @@ const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);cons
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
 const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y,w:kk}];useCol(p,h,s,kk);}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
-const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;ss.sort((a,b)=>(b.det-a.det)||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
+const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;// sections between two placed stations go first, shortest span first, so a section inside another's span
+// gets the inner row and they nest instead of crossing
+const sp=q=>q.det?Math.abs(X[q.seq[0]]-X[q.seq[q.seq.length-1]]):0;ss.sort((a,b)=>(b.det-a.det)||(sp(a)-sp(b))||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
 // pieces not joined to the rest (e.g. a shuttle when rarer links are hidden) get their own row underneath
 for(let piece=1;piece<20;piece++){const rest=S.filter(s=>s.path.every(n=>!placed(n)));if(!rest.length)break;
 const t=rest.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path.filter((n,i,a)=>a.indexOf(n)===i);
@@ -349,7 +366,8 @@ const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(
 const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(Q.showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',Q.showRare&&rareN>0);
 const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
 // leave out stations none of the drawn patterns stop at, so there are no blank gaps
-{const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
+// (journey diagrams have already left out what they should: a stretch that is another route keeps its stations)
+if(L.k!=='JP'){const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
 // a pattern that skips stations another pattern calls at between the same two stops runs straight through them,
 // instead of going round them on a separate non-stop line
 {const thru=(s,u,w)=>{let best=null;for(const t of S){if(t===s)continue;const P=t.path;for(let i=0;i<P.length;i++){if(P[i]!==u)continue;
@@ -369,8 +387,8 @@ S.forEach(s=>{if(rev(s.path)<0)return;const parts=[];let P=s.path;for(let r=rev(
 const ok=parts.filter(q=>q.length>1&&fwd(q)>=0);s.path=(ok.length?ok:parts).reduce((a,b)=>b.length>a.length?b:a);});}
 S.forEach(s=>{s.ends=[s.path[0],s.path[s.path.length-1]];});
 if(CC0>=0){const inCC=new Set(CCid.slice(1).filter(i=>i>=0)),core=new Set(['Museum','St James','Circular Quay'].map(n=>L.st.indexOf(n)).filter(i=>i>=0)),ix=n=>CCid.indexOf(n);
-S.forEach(s=>{s.path0=s.path;});
-S.forEach(s=>{const P=s.path;for(let i=0;i<P.length;i++){if(!inCC.has(P[i]))continue;let k=i;while(k+1<P.length&&inCC.has(P[k+1]))k++;const R=P.slice(i,k+1);
+S.forEach(s=>{s.path0=s.path;});if(L.k==='JP')S.forEach(s=>{s.keepCC=1;});
+S.forEach(s=>{if(s.keepCC)return;const P=s.path;for(let i=0;i<P.length;i++){if(!inCC.has(P[i]))continue;let k=i;while(k+1<P.length&&inCC.has(P[k+1]))k++;const R=P.slice(i,k+1);
 if(!R.some(n=>core.has(n))){i=k;continue;}const before=P[i-1]===CC0,after=P[k+1]===CC0,seq=(before?[CC0]:[]).concat(R,after?[CC0]:[]);
 const cw=seq.length>1?(ix(seq[1])-ix(seq[0])+6)%6===1:true;s.loop={cw,via:cw?'Town Hall':'Museum'};
 const np=before&&after?P.slice(0,i).concat(P.slice(k+2)):before?P.slice(0,i):after?P.slice(k+1):[];s.path=np;if(np.length<2)s.ccOnly=1;break;}});}
@@ -403,8 +421,27 @@ const N=S.length;DIA.GAP=10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
 const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...used].map(n=>textW(L.st[n%1000],800)))*.71+14);
 const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
 // fixed row for every pattern: patterns heading to upper branches sit higher
-S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
-const byRank=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n));byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=c;});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
+S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);for(let q=1;q<s.path.length;q++){const e=LAY.E.get(ek(s.path[q-1],s.path[q]));if(e&&e.cn)e.cn.forEach(c=>{ys.push(c.ly,c.ly);});}
+s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
+// lane order: where two patterns share track and then part, the one heading up takes the upper lane, so they
+// split without crossing. Each pair votes at every place they join or part; the average height breaks ties
+const ly=(u,w)=>{const e=LAY.E.get(ek(u,w));if(e&&e.cn&&e.cn.length)return e.cn[0].ly;return w in LAY.Y?LAY.Y[w]:0;};
+const ES=new Map(S.map(s=>{const m=new Set();for(let q=1;q<s.path.length;q++)m.add(ek(s.path[q-1],s.path[q]));return[s,m];}));
+const VOTE=new Map();
+for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j],Eb=ES.get(b);let v=0;const P=a.path,Q2=b.path;
+ for(let q=1;q<P.length;q++){if(!Eb.has(ek(P[q-1],P[q])))continue;
+  // end of a shared run: compare where each goes next
+  if(q===P.length-1||!Eb.has(ek(P[q],P[q+1]))){const n=P[q],k=Q2.indexOf(n);if(q<P.length-1&&k>=0&&k<Q2.length-1){const ya=ly(n,P[q+1]),yb=ly(n,Q2[k+1]);if(Math.abs(ya-yb)>.5)v+=ya<yb?1:-1;}}
+  // start of a shared run: compare where each came from
+  if(q===1||!Eb.has(ek(P[q-2],P[q-1]))){const n=P[q-1],k=Q2.indexOf(n);if(q>1&&k>0){const ya=ly(n,P[q-2]),yb=ly(n,Q2[k-1]);if(Math.abs(ya-yb)>.5)v+=ya<yb?1:-1;}}}
+ if(v){VOTE.set(a.j+'|'+b.j,v);VOTE.set(b.j+'|'+a.j,-v);}}
+const vote=(a,b)=>VOTE.get(a.j+'|'+b.j)||0;
+const base=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n)),byRank=[];
+// then the order every junction asks for: take the highest pattern no remaining pattern must sit above; where the
+// junctions disagree in a circle, the one with the fewest objections goes first
+{const left=new Set(base);while(left.size){let pick=null;for(const a of base){if(!left.has(a))continue;let ok=true;for(const b of left)if(b!==a&&vote(b,a)>0){ok=false;break;}if(ok){pick=a;break;}}
+ if(!pick){let best=1e9;for(const a of base){if(!left.has(a))continue;let o=0;for(const b of left)if(b!==a&&vote(b,a)>0)o+=vote(b,a);if(o<best){best=o;pick=a;}}}
+ byRank.push(pick);left.delete(pick);}}byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=c;});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
 // every gap stays one line wide: side sections and links keep the main line's spacing, empty rows included
 {const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP);}
@@ -470,19 +507,26 @@ byRank.forEach(s=>{if(s.line.length<2)return;const g=el('g',{class:'str'+(s.j===
 // with onward stops shown, the part after the chosen destination is dashed
 const cutAt=id=>{if(id==null)return -1;const bn=s.path.find(n=>n%1000===id),bp=bn!=null?s.at[bn]:null;if(!bp)return -1;let c=s.line.indexOf(bp);if(c<0){let bd=1e9;s.line.forEach((p,i)=>{const dd=Math.hypot(p[0]-bp[0],p[1]-bp[1]);if(dd<bd){bd=dd;c=i;}});}return c;};
 const last=s.line.length-1;let lo=Q.before!=null?cutAt(Q.before):0,hi=Q.after!=null?cutAt(Q.after):last;if(lo<0)lo=0;if(hi<0)hi=last;
-const seg=(a,b,dash)=>{if(b>a)el('path',{d:roundPath(s.line.slice(a,b+1)),fill:'none',stroke:s.col,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round','stroke-dasharray':dash?'6 4':null},g);};
+// a through train changes line part-way: the line takes the second line's colour from the hand-over station
+const SP=Q.splitOf?Q.splitOf(s.j):null;let cs=-1;s.col2=s.col;
+if(SP){let seen=0,node=null;for(const n of s.path){if(n%1000!==SP.id)continue;if(seen===SP.occ){node=n;break;}seen++;}const bp=node!=null?s.at[node]:null;
+ if(bp){cs=s.line.indexOf(bp);if(cs<0){let bd=1e9;s.line.forEach((p,i)=>{const dd=Math.hypot(p[0]-bp[0],p[1]-bp[1]);if(dd<bd){bd=dd;cs=i;}});}s.col=SP.c1;s.col2=SP.c2;}}
+const seg0=(a,b,dash,c)=>{if(b>a)el('path',{d:roundPath(s.line.slice(a,b+1)),fill:'none',stroke:c,'stroke-width':DIA.LW,'stroke-linecap':'butt','stroke-linejoin':'round','stroke-dasharray':dash?'6 4':null},g);};
+const seg=(a,b,dash)=>{if(cs>a&&cs<b){seg0(a,cs,dash,s.col);seg0(cs,b,dash,s.col2);}else seg0(a,b,dash,cs>=0&&a>=cs?s.col2:s.col);};
 seg(0,lo,true);seg(lo,hi,false);seg(hi,last,true);
+
 s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
 // pattern number at each end
 const ends=[[s.line[0],s.line[1],-1],[s.line[s.line.length-1],s.line[s.line.length-2],1]];
 ends.forEach(([p,q,e])=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l,ct=e>0?s.cont:s.from,far=ct?CSTUB+10:15,cx=p[0]+ux*far,cy=p[1]+uy*far,w=s.no>9?17:13;
+const ec=e>0?s.col2:s.col;
 if(ct){const ex=p[0]+ux*CSTUB,ey=p[1]+uy*CSTUB,gid='cfade'+(++FADE);
-const gr=el('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse',x1:p[0],y1:p[1],x2:ex,y2:ey},defs);el('stop',{offset:0,'stop-color':s.col,'stop-opacity':1},gr);el('stop',{offset:1,'stop-color':s.col,'stop-opacity':0},gr);
+const gr=el('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse',x1:p[0],y1:p[1],x2:ex,y2:ey},defs);el('stop',{offset:0,'stop-color':ec,'stop-opacity':1},gr);el('stop',{offset:1,'stop-color':ec,'stop-opacity':0},gr);
 const stub=el('line',{x1:p[0],y1:p[1],x2:ex,y2:ey,stroke:'url(#'+gid+')','stroke-width':DIA.LW,'stroke-linecap':'butt'},g);
 // keep it under the stop circles so the last stop stays white
 const c1=g.querySelector('circle');if(c1)g.insertBefore(stub,c1);
 const tx=cx+(ux>=0?1:-1)*(w/2+5);el('text',{x:tx,y:cy+.5,'text-anchor':ux>=0?'start':'end','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-1.5)+'px;font-weight:600;fill:var(--muted);pointer-events:none'},g).textContent=ct;}
-el('rect',{x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,fill:s.col,stroke:dark,'stroke-width':.8},g);
+el('rect',{x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,fill:ec,stroke:dark,'stroke-width':.8},g);
 el('text',{x:cx,y:cy+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-2.5)+'px;font-weight:800;fill:#fff;pointer-events:none'},g).textContent=s.no;});
 const hit=el('path',{d,fill:'none',stroke:'transparent','stroke-width':DIA.GAP,style:'cursor:pointer'},g);
 hit.addEventListener('pointerenter',()=>setHi(s.j));hit.addEventListener('pointerleave',()=>{setHi(null);tip.style.display='none';});
@@ -602,6 +646,7 @@ if(m!=='F'){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.push(..
  // a train between Tempe and Turrella that does not call at Wolli Creek is on the East Hills link, clear of the station
  const sn=new Set(p[0].map(i=>L.st[i%1000]));if(!sn.has('Wolli Creek'))n=n.filter((x,i)=>!(x==='Wolli Creek'&&[n[i-1],n[i+1]].sort().join()==='Tempe,Turrella'));}
 CRS.set(k,n);return n;}
+const XC=new Map();function xcourse(X){if(XC.has(X))return XC.get(X);const N=X.st,o=[N[0]];for(let i=1;i<N.length;i++)if(N[i]!==N[i-1])o.push(...fill(N[i-1],N[i]).slice(1));XC.set(X,o);return o;}
 function jpSearch(A,B,day,date,line,onw,onb){const G=new Map();
 for(const m of 'ITF')for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
@@ -622,10 +667,25 @@ g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i])
 if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];if(dn!==B)g.cont.set(dn,(g.cont.get(dn)||0)+1);}
 if(bs>0){const on=L.st[ids[0]];if(on!==A)g.from.set(on,(g.from.get(on)||0)+1);}
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
+// run-through trains: one train the timetable splits into two trips on different lines (a T2 from Newtown ends at
+// Central and carries on as a T8 round the City Circle to the Airport). They count as direct when the two stations
+// are either side of the hand-over; a search that stays on one side already finds the trip itself
+if(!(A==='*'&&B==='*'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
+ const ia=A==='*'?0:N.indexOf(A),ib=B==='*'?N.length-1:N.lastIndexOf(B);if(ia<0||ib<0||!(ia<J&&ib>J))continue;
+ const bi=ia,bj=ib,be=onw&&B!=='*'?N.length-1:bj,bs=onb&&A!=='*'?0:bi;
+ X.r.forEach(([t0,gi,lab,dk])=>{const tm=[t0];X.g[gi].forEach(x=>tm.push(tm[tm.length-1]+x));if(!onDay([0,null,tm,lab,dk],day,date))return;
+  const sn=N.slice(bs,be+1),ts=tm.slice(bi,bj+1);let pn=[sn[0]];for(let i=1;i<sn.length;i++)if(sn[i]!==sn[i-1])pn.push(...fill(sn[i-1],sn[i]).slice(1));
+  const key=pn.join('>')+'|'+sn.join('>');
+  if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
+  const g=G.get(key),rk=X.k.join('>')+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
+  g.runs.push({k:X.k[0],k2:X.k[1],via:N[J],jocc:N.slice(bs,J).filter(x=>x===N[J]).length,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:N,ftm:tm,dest:N[N.length-1],orig:N[0],course:()=>xcourse(X)});
+  X.k.forEach(k=>g.lines.set(k,(g.lines.get(k)||0)+1));
+  if(be<N.length-1&&N[N.length-1]!==B)g.cont.set(N[N.length-1],(g.cont.get(N[N.length-1])||0)+1);
+  if(bs>0&&N[0]!==A)g.from.set(N[0],(g.from.get(N[0])||0)+1);if(X.rg)g.reg=true;});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops.slice(g.aa,g.ab+1)).size;g.nAB=g.ab-g.aa+1;g.skip=Math.max(0,new Set(g.path.slice(g.pa,g.pab+1)).size-ns);
 const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
 const cf=[...g.from].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.fromTxt=cf.length?'Starts at '+cf.slice(0,2).join(', ')+(cf.length>2?' +'+(cf.length-2)+' more':''):'';
-g.name=ns===2&&g.skip?'Non-stop':ns+' stops'+(g.skip?'':' · all stations');});
+g.name=ns===2&&g.skip?'Non-stop':g.nAB+' stops'+(g.skip?'':' · all stations');});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
 out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
@@ -651,6 +711,11 @@ if(same){const s2=document.querySelector('#jpdia,#jps');if(s2)s2.scrollLeft=sx;s
 function jpPrep(G){const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
 const used=new Set(F.flatMap(g=>g.stops)),hid=new Set(),runs=new Map();
 F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j>i){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
+// a stretch nobody stops on stays in when it is another route (trains via Regents Park instead of Auburn): without
+// its stations the diagram would show an empty loop
+{const keep=new Set();F.forEach(g=>{const P=g.path;for(let i=1;i<P.length;){if(!hid.has(P[i])){i++;continue;}let j=i;while(j<P.length&&hid.has(P[j]))j++;
+ const u=P[i-1],w=P[j];if(w!=null&&F.some(h=>{const a=h.path.indexOf(u);if(a<0)return false;const b=h.path.indexOf(w,a+1);return b>a&&!h.path.slice(a+1,b).includes(P[i]);}))for(let k=i;k<j;k++)keep.add(P[k]);i=j;}});
+ keep.forEach(n=>hid.delete(n));for(const [k,v] of [...runs])if(keep.has(v[0]))runs.delete(k);}
 // a ferry only passes wharves its own route calls at: a wharf only another route uses (Balmain East for F3
 // expresses) is left off, so the diagram runs the express straight through the wharves it skips instead of
 // drawing it round a non-stop diversion
@@ -710,13 +775,14 @@ function jpDia(F,pick){const {G}=JR,body=$('jpbody');body.innerHTML='<div id="jp
 const rowsN=orderOf(F.map(g=>g.vpath)),ix=new Map(rowsN.map((n,i)=>[n,i]));
 const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n=>ix.get(n)),g.runs.length,0,[],g.vpath.map(n=>ix.get(n)),undefined,[g.reg,g.reg]])};
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
-colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,from:j=>F[j].fromTxt,after:JR.onw?ix.get(JR.B):null,before:JR.onb?ix.get(JR.A):null,
-open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
+colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,splitOf:j=>{const g=F[j];if(!g.runs.length||!g.runs.every(r=>r.k2))return null;const top=f=>{const c=new Map();g.runs.forEach(r=>c.set(f(r),(c.get(f(r))||0)+1));return[...c].sort((a,b)=>b[1]-a[1])[0][0];};
+ const via=top(r=>r.via),occ=top(r=>r.jocc);return ix.has(via)?{id:ix.get(via),occ,c1:col(top(r=>r.k)),c2:col(top(r=>r.k2))}:null;},from:j=>F[j].fromTxt,after:JR.onw?ix.get(JR.B):null,before:JR.onb?ix.get(JR.A):null,
+open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.runs.some(r=>r.k2)?'<span class="cont"> · '+esc([...new Set(g.runs.filter(r=>r.k2).map(r=>'same train continues '+r.k+' → '+r.k2+' at '+r.via))].join(', '))+'</span>':'')+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
 $('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+(A==='*'?'Arrivals':'Departures')+' from '+fromTxt()+toTxt()+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
 let h='<thead><tr><th>Pattern</th><th>Line</th>'+(A==='*'?'<th>From</th>':'')+'<th>To</th><th>Departs '+(A==='*'?'origin':esc(A))+'</th><th>Arrives '+(B==='*'?'at destination':esc(B))+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
-list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span></td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
+list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span>'+(r.k2?'<span class="thru" title="Same train: continues as '+esc(r.k2)+' from '+esc(r.via)+'">›</span><span class="code" style="background:'+col(r.k2)+'">'+esc(r.k2)+'</span>':'')+'</td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
 $('jpt').innerHTML=h+'</tbody>';
 const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.createElement('button');b.textContent='Show all '+list.length.toLocaleString()+' departures';b.onclick=()=>{JR.all=true;jpTable(F);};mb.appendChild(b);}
 // stop-by-stop times for the selected pattern

@@ -408,6 +408,38 @@ for L in RES['I']+RES['T']:
         L['br'].append([n,dsc,sorted(set(st.index(x) for x in names if x in st))])
 
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','data'),exist_ok=True)
+# ---------- run-through trains: one train the feed splits into two trips on different lines ----------
+# (a T2 from Newtown ends at Central and the same train, same block, carries on as a T8 round the City Circle
+# to the Airport). Joined here so a search across the hand-over finds it as one direct train.
+XR=collections.defaultdict(dict)
+for ts in byblock.values():
+    ts=sorted([t for t in ts if t in seq and len(seq[t])>1],key=lambda t: mins(seq[t][0][3] or seq[t][0][2]))
+    for a,b in zip(ts,ts[1:]):
+        A,B=seq[a],seq[b]
+        if SN(a)==SN(b) or A[-1][1]!=B[0][1]: continue
+        if want[trips[a]['route_id']] not in 'IT' or want[trips[b]['route_id']] not in 'IT': continue
+        gap=mins(B[0][3] or B[0][2])-mins(A[-1][2] or A[-1][3])
+        if not 0<=gap<=10: continue
+        # a train that turns back the way it came is a new service, not a run-through
+        if B[1][1] in {x[1] for x in A[:-1]} and B[1][1]==A[-2][1]: continue
+        common=tdays(a)&tdays(b)
+        if not common: continue
+        names=[x[1] for x in A]+[x[1] for x in B[1:]]
+        tm=[mins(x[3] or x[2]) for x in A[:-1]]+[mins(B[0][3] or B[0][2])]+[mins(x[3] or x[2]) for x in B[1:]]
+        k=(SN(a),SN(b),tuple(names),len(A)-1)
+        XR[k].setdefault('t',collections.defaultdict(set))[tuple(tm)].update(common);XR[k].setdefault('dd',set()).update(common)
+# stored compactly: each run is its start time plus a shared list of minutes between stops
+def xpack(k,v):
+    gaps=[];out=[]
+    # the same times on different days (one block per day) are one run, on all of those days
+    for tm,ds in sorted(v['t'].items(),key=lambda x:x[0][0]):
+        tm=list(tm);lab=label(ds);dk=dkey(ds)
+        g=[b-a for a,b in zip(tm,tm[1:])]
+        if g not in gaps: gaps.append(g)
+        out.append([tm[0],gaps.index(g),lab,dk])
+    return {'k':[k[0],k[1]],'st':list(k[2]),'j':k[3],'g':gaps,'r':out,'rg':regular(v['dd'])}
+RES['X']=[xpack(k,v) for k,v in XR.items()]
+log('run-through trains',sum(len(v['r']) for v in RES['X']),'in',len(XR),'stop sequences')
 RES['feed']=[FEED[0].isoformat(),FEED[1].isoformat()]
 RES['days']=DAYS
 jp=os.path.join(os.path.dirname(OUT) or '.','data','patterns.json')
