@@ -598,8 +598,9 @@ let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m!=='F'){const f=[pn[
 if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
 const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
 g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]],orig:L.st[ids[0]]});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
-if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];g.cont.set(dn,(g.cont.get(dn)||0)+1);}
-if(bs>0){const on=L.st[ids[0]];g.from.set(on,(g.from.get(on)||0)+1);}
+// (a City Circle loop can start or end at the chosen station itself: that is not somewhere else to name)
+if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];if(dn!==B)g.cont.set(dn,(g.cont.get(dn)||0)+1);}
+if(bs>0){const on=L.st[ids[0]];if(on!==A)g.from.set(on,(g.from.get(on)||0)+1);}
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops.slice(g.aa,g.ab+1)).size;g.nAB=g.ab-g.aa+1;g.skip=Math.max(0,new Set(g.path.slice(g.pa,g.pab+1)).size-ns);
 const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
@@ -642,11 +643,11 @@ for(const [w,b] of combos){const k=k0+'|'+w+'|'+b;if(!DIMS.has(k)){let r={d:0,l:
  JR=keep;jsel=js;DIMS.set(k,r);}
 }
 return[me,k0];}
-// space to hold for the toggles: only states close in size to the plain search count, so a state that is
+// space to hold for the toggles: only states within a few rows of label room of the plain search count, so a state that is
 // far bigger (stops before and after a busy pair of stations reach half the network) grows the box itself
 // instead of leaving a huge gap in every other state
 function jpReserve(k0,me){const all=[];for(const w of [false,true])for(const b of [false,true]){const r=DIMS.get(k0+'|'+w+'|'+b);if(r)all.push(r);}
-const base=DIMS.get(k0+'|false|false')||me,lim=(v,a,b)=>Math.max(v*a,v+b),dl=lim(base.d,1.5,200),ll=lim(base.l,1.5,150);
+const base=DIMS.get(k0+'|false|false')||me,lim=(v,a,b)=>Math.max(v*a,v+b),dl=lim(base.d,1.12,60),ll=lim(base.l,1.12,40);
 return{d:Math.max(me.d,...all.filter(r=>r.d<=dl).map(r=>r.d)),l:Math.max(me.l,...all.filter(r=>r.l<=ll).map(r=>r.l))};}
 // a toggle that keeps one width: both labels share a cell and only one shows
 const jpBtn=(id,show,on,a,b)=>show?'<button type="button" class="jtg" id="'+id+'" aria-pressed="'+on+'"><span'+(on?' class="off"':'')+'>'+esc(a)+'</span><span'+(on?'':' class="off"')+'>'+esc(b)+'</span></button>':'';
