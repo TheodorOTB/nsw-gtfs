@@ -605,7 +605,7 @@ const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops.slice(g.aa,g.ab+1)).size;g.nAB=g.ab-g.aa+1;g.skip=Math.max(0,new Set(g.path.slice(g.pa,g.pab+1)).size-ns);
 const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
 const cf=[...g.from].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.fromTxt=cf.length?'Starts at '+cf.slice(0,2).join(', ')+(cf.length>2?' +'+(cf.length-2)+' more':''):'';
-g.name=g.skip?'Stops at '+ns+', skips '+g.skip:ns===2?'Non-stop':'All stations';});
+g.name=ns===2&&g.skip?'Non-stop':ns+' stops'+(g.skip?'':' · all stations');});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
 out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
@@ -631,7 +631,21 @@ if(same){const s2=document.querySelector('#jpdia,#jps');if(s2)s2.scrollLeft=sx;s
 function jpPrep(G){const F=G.filter(g=>(!JR.stop||g.stops.includes(JR.stop))&&(!JR.skip||(g.path.includes(JR.skip)&&!g.stops.includes(JR.skip))));
 const used=new Set(F.flatMap(g=>g.stops)),hid=new Set(),runs=new Map();
 F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;continue;}let j=i;while(j<P.length&&!used.has(P[j]))j++;if(j>i){for(let k=i;k<j;k++)hid.add(P[k]);runs.set(P[i]+'|'+P[j-1],[P[i],P[j-1],j-i]);}i=j;}});
-F.forEach(g=>g.vpath=g.path.filter(n=>!hid.has(n)));return{F,hid,runs};}
+// a ferry only passes wharves its own route calls at: a wharf only another route uses (Balmain East for F3
+// expresses) is left off, so the diagram runs the express straight through the wharves it skips instead of
+// drawing it round a non-stop diversion
+const FL=new Set((ALL.F||[]).map(L=>L.k)),LS=new Map();F.forEach(g=>g.lines.forEach((_,l)=>{if(!LS.has(l))LS.set(l,new Set());g.stops.forEach(n=>LS.get(l).add(n));}));
+F.forEach(g=>{const fer=[...g.lines.keys()].every(l=>FL.has(l)),own=new Set();if(fer)g.lines.forEach((_,l)=>LS.get(l).forEach(n=>own.add(n)));
+ g.vpath=g.path.filter(n=>!hid.has(n)&&(!fer||own.has(n))).filter((x,i,a)=>i===0||x!==a[i-1]);g.fer=fer;});
+// and between two wharves it calls at, a ferry takes the course most services take between them, so an express
+// runs along the busiest line through the wharves it skips rather than on a loop of its own
+const V=new Map(F.map(g=>[g,g.vpath]));
+F.forEach(g=>{if(!g.fer)return;const P=V.get(g),st=new Set(g.stops),out=[P[0]];let i=0;
+ while(i<P.length-1){let k=i+1;while(k<P.length-1&&!st.has(P[k]))k++;const u=P[i],w=P[k],sc=new Map();
+  F.forEach(h=>{if(!h.fer)return;const Q=V.get(h),a=Q.indexOf(u);if(a<0)return;const b=Q.indexOf(w,a+1);if(b<0)return;const mid=Q.slice(a+1,b);if(mid.some(x=>st.has(x)))return;const key=mid.join('>');sc.set(key,{mid,n:(sc.has(key)?sc.get(key).n:0)+h.runs.length});});
+  let best=null;sc.forEach(v=>{if(!best||v.n>best.n)best=v;});out.push(...(best?best.mid:P.slice(i+1,k)),w);i=k;}
+ g.vpath=out;});
+return{F,hid,runs};}
 // the diagram box keeps one size whether or not stops after the destination are shown:
 // lay out the other state once, measure it, and size the box for the larger of the two
 const DIMS=new Map();
