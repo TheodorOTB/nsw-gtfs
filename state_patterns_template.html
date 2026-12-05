@@ -209,7 +209,7 @@ __REGIONS__<h1>__STATE__ stopping patterns</h1>
 <div class="brs" id="brs" role="group" aria-label="Branches"></div>
 <div class="dirs" id="pages" role="group" aria-label="Page" hidden></div>
 <div class="dirs" id="ddir" role="group" aria-label="Direction"></div>
-<div class="ctl"><button id="rare" aria-pressed="false"></button></div>
+<div class="ctl"><button id="rare" aria-pressed="false"></button><button id="whole" aria-pressed="false" hidden></button></div>
 <p class="meta" id="meta"></p>
 <div id="diawrap"><div id="dia"></div><div id="legend"></div></div>
 <section id="tt" hidden aria-live="polite">
@@ -246,7 +246,9 @@ const pool=v,reg=j=>{const r=L.p[j][6];return!r||r[0]||r[1];};const rare=pool.fi
 return{v,rare:rare.length};}
 function straight(L,u,v,su,sv){if(L.adj){const a=Math.min(u,v),b=Math.max(u,v);for(let i=a;i<b;i++)if(!L.adj[i])return false;return true;}
 return su===sv||(THRU[L.k]||[]).some(([a,b])=>a===su&&b===sv);}
-function draw(){pagesUI();$('tip').style.display='none';drawDia();}
+function draw(){pagesUI();wholeUI();$('tip').style.display='none';drawDia();}
+// a route drawn on part of its course (Busway: between busway stations) can be shown whole when it is looked at on its own
+function wholeUI(){const L=D[cur],w=$('whole');if(!w)return;const has=!!(L&&(L.full||L.part));w.hidden=!has;if(!has)return;w.textContent=L.part?'Busway section only':'Show whole route';w.setAttribute('aria-pressed',!!L.part);}
 // ---------- line diagram view ----------
 const DIA={DX:50,GAP:10,LW:7,R:12},CSTUB=34;let FADE=0;
 const SHADES=[-.3,.3,0,-.46,.16,-.14,.42,-.38,.08,.24,-.22,.36];
@@ -890,8 +892,9 @@ $('jpmd').onchange=()=>{fillLines();const ok=v=>!v||['all origins','all destinat
  if(!ok($('jpa').value))$('jpa').value='';if(!ok($('jpb').value))$('jpb').value='';if(JR&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 // runs are stored as a start time plus a shared list of minutes between stops; stop lists and day labels are shared too
-function unpackAll(){const LAB=ALL.labels||[];for(const m of MK)for(const L of ALL[m]||[]){if(!L.I)continue;
- L.p.forEach(p=>{p[3]=p[3].map(r=>{const g=L.G[r[3]],tm=[r[2]];for(const x of g)tm.push(tm[tm.length-1]+x);return[r[0],L.I[r[1]],tm,LAB[r[4]],r[5]];});});delete L.I;delete L.G;
+function unpackAll(){const LAB=ALL.labels||[];
+ const up=L=>{if(!L.I)return;L.p.forEach(p=>{p[3]=p[3].map(r=>{const g=L.G[r[3]],tm=[r[2]];for(const x of g)tm.push(tm[tm.length-1]+x);return[r[0],L.I[r[1]],tm,LAB[r[4]],r[5]];});});delete L.I;delete L.G;};
+ for(const m of MK)for(const L of ALL[m]||[]){up(L);if(L.full){up(L.full);L.full.part=L;}
  if(!COL[L.k])COL[L.k]=readable(L.c||(MODES.find(x=>x[0]===m)||[0,0,''])[2]);}}
 // a section with no train, tram or ferry services (only buses) has the map and nothing else
 function mapOnly(){['search','lines'].forEach(x=>{$('tb-'+x).hidden=true;});TABS.splice(0,2);setTab('map');}
@@ -905,7 +908,8 @@ document.querySelectorAll('.tabs button').forEach((b,i,all)=>{b.onclick=()=>{set
 b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const n=all[(i+d+all.length)%all.length];n.focus();n.click();};});
 addEventListener('resize',fitMap);
 const ln=$('lines'),md=$('modes');
-const reset=()=>{sel=-1;row=-1;brSel=new Set();$('tt').hidden=true;};
+const reset=()=>{sel=-1;row=-1;brSel=new Set();$('tt').hidden=true;D=D.map(x=>x.part||x);};
+$('whole').onclick=()=>{const L=D[cur];D[cur]=L.full||L.part;sel=-1;$('tt').hidden=true;draw();};
 function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L.br.length>1);if(box.hidden)return;
 const lab=document.createElement('span');lab.className='lab';lab.textContent='Branches';box.appendChild(lab);
 const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',brSel.size===0);all.onclick=()=>{brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
@@ -938,12 +942,12 @@ function busChips(){const L0=D[cur],lab=(MODES.find(x=>x[0]===mode)||['','routes
   ks.forEach(k=>group(det,ks.length>1?(k||'Other routes'):'',ot.filter(([L])=>(L.og||'')===k)));sec.appendChild(det);wrap.appendChild(sec);}
  if(L0){const p=document.createElement('p');p.className='bsel';const sg=[...new Set((L0.sg||[]).map(x=>x[1]))];p.innerHTML='<span class="code" style="background:'+col(L0.k)+'">'+esc(L0.k)+'</span><b>'+esc(L0.n)+'</b>'+(sg.length?' · '+esc(sg.join(', ')):'');wrap.appendChild(p);}
  if(had){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}}}
-Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode];md.innerHTML='';
-if(SAVED&&ALL[SAVED.mode]){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
+Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode].slice();md.innerHTML='';
+if(SAVED&&ALL[SAVED.mode]&&ALL[SAVED.mode].length){mode=SAVED.mode;D=ALL[mode].slice();const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});
 if(L0&&SAVED.pat){const k=L0.p.findIndex(p=>pKey(L0,p)===SAVED.pat);if(k>=0){sel=k;dir=SAVED.dir===1?1:0;}}}
-MODES.forEach(([m,lab])=>{if(!(ALL[m]||[]).length)return;const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m];cur=0;BQ='';reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});
+MODES.forEach(([m,lab])=>{if(!(ALL[m]||[]).length)return;const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m].slice();cur=0;BQ='';reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});
 chips();brs();draw();if(sel>=0)tt();jpInit();
 setTab(location.hash&&new URLSearchParams(location.hash.slice(1)).get('from')?'search':(SAVED&&SAVED.tab)||'search');
 // back to the same spot on the page, once the drawings are in

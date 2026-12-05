@@ -346,7 +346,7 @@ TBR={'T1':[['Ipswich / Rosewood','Roma Street to Rosewood','Rosewood','Roma Stre
 BUSWAY={'South East Busway':['Cultural Centre','South Bank busway','Mater Hill','Woolloongabba','Buranda busway','Greenslopes','Holland Park West','Griffith University','Upper Mt Gravatt','Eight Mile Plains','Rochedale','Springwood'],
  'Eastern Busway':['UQ Lakes','Dutton Park Place','Boggo Road busway','PA Hospital','Buranda busway','Langlands Park','Stones Corner'],
  'Inner Northern Busway':['Roma Street busway','King George Square bus station','Normanby','QUT Kelvin Grove','Herston','RBWH'],
- 'Northern Busway':['RBWH','Federation Street','Lutwyche','Kedron Brook','Truro Street']}
+ 'Northern Busway':['RBWH','Windsor','Federation Street','Lutwyche','Kedron Brook','Truro Street']}
 missing=[s for v in BUSWAY.values() for s in v if s not in LL]
 if missing: log('WARNING busway stations not in feed:',missing)
 def busways(runs):
@@ -361,12 +361,28 @@ def busways(runs):
 
 # ---------- build every line ----------
 def num(c): m=re.search(r'\d+',c); return int(m.group()) if m else 9999
-RES={'T':[],'L':[],'F':[],'B':[]};BWR=['M1','M2']
+RES={'T':[],'L':[],'F':[],'B':[],'W':[]};BWR=['M1','M2']
+# the Busway network: every route along the busways (Brisbane Metro included), each drawn between busway stations only;
+# the whole route is kept beside it, for when one route is looked at on its own
+BWSET={s for v in BUSWAY.values() for s in v}|{'Queen Street bus station'}
+def on_busway(runs):
+    out=[]
+    for d,seq,ds in runs:
+        ix=[i for i,(n,_) in enumerate(seq) if n in BWSET]
+        if len(ix)>=2:
+            part=tuple(x for x in seq[ix[0]:ix[-1]+1] if x[0] in BWSET)
+            if len(part)>=2: out.append((d,part,ds))
+    return out
 for (m,code),runs in sorted(G.items(),key=lambda x:(x[0][0],num(x[0][1]),x[0][1])):
     # buses are left out of the stopping patterns, apart from Brisbane Metro; the map still needs to know which run along the busways
-    if m=='B' and code not in ('M1','M2'):
-        if busways(runs) and not re.search('train replacement',' '.join(routes[k]['route_long_name'] for k,v in RL.items() if v[:2]==('B',code)),re.I): BWR.append(code)
-        continue
+    bwy=None
+    if m=='B':
+        bwy=busways(runs)
+        if re.search('train replacement',' '.join(routes[k]['route_long_name'] for k,v in RL.items() if v[:2]==('B',code)),re.I): bwy=[]
+        if code in ('M1','M2') and not bwy: bwy=['South East Busway']
+        if code not in ('M1','M2'):
+            if not bwy: continue
+            BWR.append(code)
     hs=lambda d: re.sub(r' (station|interchange|Interchange|ferry terminal)$','',HS[((m,code),d)].most_common(1)[0][0]) if HS[((m,code),d)] else ''
     if m=='T' and code in TDIR:
         a,b,o0,o1=TDIR[code]; R=rank_along(a,b)
@@ -397,6 +413,14 @@ for (m,code),runs in sorted(G.items(),key=lambda x:(x[0][0],num(x[0][1]),x[0][1]
         L['og']='Train replacement' if repl else 'NightLink' if re.match(r'N\d',code) else 'Other routes'
         L['c']={'M1':'#4E9A2E','M2':'#16938C'}.get(code,'#A3195B' if L.get('sg') else '#C9407F')
     if m=='F': L['c']='#2A9BA3'
+    if m=='B':
+        L['c']={'M1':'#4E9A2E','M2':'#16938C'}.get(code,'#A3195B');L.pop('og',None);L.pop('sg',None)
+        tr=on_busway(runs)
+        if tr:
+            W=build(tr,physset({tuple(n for n,_ in seq) for _,seq,_ in tr}),ori)
+            W.update(k=code,n=L['n'],dn=dn,c=L['c'],full=L,sg=[['Busways',x] for x in bwy]+([['Busways','Brisbane Metro']] if code in ('M1','M2') else []))
+            RES['W'].append(W)
+        if code not in ('M1','M2'): continue
     RES[m].append(L);
     if m!='B' or len(RES['B'])%50==0: log(m,code,len(L['st']),'stops',len(L['p']),'patterns')
 
@@ -419,21 +443,24 @@ def pack(L):
     L['I']=[list(x) for x in I];L['G']=[list(x) for x in G_]
     return L
 for m in RES:
-    for L in RES[m]: pack(L)
+    for L in RES[m]:
+        pack(L)
+        if L.get('full') and 'I' not in L['full']: pack(L['full'])
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','data'),exist_ok=True)
-meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[['T','Rail','#27855A'],['L','G:link','#D99A00'],['F','Ferries','#2A9BA3'],['B','Brisbane Metro','#4E9A2E']],'rail':['T']}
+meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[['T','Rail','#27855A'],['L','G:link','#D99A00'],['F','Ferries','#2A9BA3'],['B','Brisbane Metro','#4E9A2E'],['W','Busway','#A3195B']],'rail':['T'],
+      'sections':{'W':[['Busways',"Every route that runs along Brisbane's busways, drawn between busway stations only. Choose a route and press Show whole route to see all of it."]]}}
 def dump(name,obj):
     p=os.path.join(os.path.dirname(OUT) or '.','data',name)
     json.dump(obj,open(p,'w'),separators=(',',':'),ensure_ascii=False); log('wrote',p,round(os.path.getsize(p)/1e6,1),'MB')
 # labels and day masks are shared by both files, so they are written after both are packed
 dump('patterns.json',dict(meta,T=RES['T'],L=RES['L'],F=RES['F'],labels=LABS,days=DAYS))
-dump('buses.json',dict(B=RES['B']))
+dump('buses.json',dict(B=RES['B'],W=RES['W']))
 dump('busways.json',BWR)
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
 from site_regions import regions_html, CSS as RCSS, JS as RJS
 rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':'Queensland','__REGIONAL__':'South East Queensland',
      '__EGA__':'Roma Street','__EGB__':'Nambour','__TZ__':'Australia/Brisbane','__SK__':'qld','__SRC__':'Translink','__LIC__':'Translink, Department of Transport and Main Roads (CC BY 4.0)',
-     '__SUB__':f"Every stopping pattern on South East Queensland rail, G:link, ferries and Brisbane Metro in the Translink timetable feed for {f(FEED[0])} to {f(FEED[1])}. Other buses are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
+     '__SUB__':f"Every stopping pattern on South East Queensland rail, G:link, ferries, Brisbane Metro and the busways in the Translink timetable feed for {f(FEED[0])} to {f(FEED[1])}. Busway routes are shown between busway stations; other buses are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a_,b_ in rep.items(): html=html.replace(a_,b_)
 open(OUT,'w').write(html); log('wrote',OUT)
