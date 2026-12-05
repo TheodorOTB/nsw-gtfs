@@ -143,6 +143,9 @@ QTNAME={'T1':'Ipswich / Rosewood – Caboolture / Nambour','T2':'Springfield Cen
  'T4':'Cleveland – Shorncliffe','T5':'Varsity Lakes – Brisbane Airport','T6':'Beenleigh – Ferny Grove','EX':'Exhibition specials'}
 def qld(r,ag):
     t=rt(r);c=sn(r);l=ln(r)
+    reg=':' in r['route_id'] and not r['route_id'].startswith('0:')
+    if t=='3' and reg: return dict(m='B',k=c,n=l,map=('bus','Regional town bus',c,l))
+    if t=='4' and reg: return dict(m='F',k=c,n=l,map=('ferry','Regional ferry',c,l))
     if t=='3':
         if re.search('train replacement',l,re.I): k='Train replacement'
         elif c in ('M1','M2'): k='Brisbane Metro'
@@ -156,11 +159,11 @@ def qld(r,ag):
     if t=='0': return dict(m='L',k=c,n=l,map=('lr','G:link',c,l))
     if t=='4': return dict(m='F',k=c,n=l,map=('ferry','Bay islands' if c in ('F50','SMBI') else 'Brisbane River',c,l))
     return None
-CFG['qld']=dict(name='South East Queensland',src='Translink',lic='Translink, Queensland Government open data',classify=qld,prep=qld_prep,lrlabel='G:link',
-   mapcolors={'Brisbane Metro':'#4E9A2E','Busway route':'#A3195B','Regular bus':'#C9407F','NightLink':'#5b46b3','Train replacement':'#e2531f','City network':'#27855A','G:link':'#D99A00','Brisbane River':'#2A9BA3','Bay islands':'#1f78b4'},
-   buspri=['Train replacement','Brisbane Metro','Busway route','NightLink','Regular bus'],
+CFG['qld']=dict(name='Queensland',src='Translink',lic='Translink, Queensland Government open data',classify=qld,prep=qld_prep,lrlabel='G:link',
+   mapcolors={'Brisbane Metro':'#4E9A2E','Busway route':'#A3195B','Regular bus':'#C9407F','NightLink':'#5b46b3','Train replacement':'#e2531f','Regional town bus':'#0072CE','City network':'#27855A','G:link':'#D99A00','Brisbane River':'#2A9BA3','Bay islands':'#1f78b4','Regional ferry':'#16938C'},
+   buspri=['Train replacement','Brisbane Metro','Busway route','NightLink','Regular bus','Regional town bus'],
    hints={'bus':"Routes sharing a road are merged into one line — tap it to see every route on that stretch. Busway routes are the ones running along Brisbane's busways. Tick routes in the list to show only those."},
-   view=([-27.5,153.0],10),bounds=[[-28.25,152.6],[-26.15,153.55]],city=[[-27.56,152.98],[-27.42,153.2]])
+   view=([-27.5,153.0],10),bounds=[[-29.2,138.0],[-10.6,153.6]],city=[[-27.56,152.98],[-27.42,153.2]])
 CFG['vic'].update(mapcolors={'Metro trains':'#0072CE','V/Line trains':'#8F1A95','Interstate trains':'#444','Trams':'#78BE20','Metro bus':'#FF8200','SmartBus':'#C9407F','Night bus':'#5b46b3','Regional bus':'#E2531F','V/Line coach':'#A57FB2','SkyBus':'#D7182A','Train replacement':'#6D6A64'},
    buspri=['Train replacement','SkyBus','SmartBus','Night bus','Metro bus','Regional bus','V/Line coach'])
 CFG['sa'].update(mapcolors={'Trains':'#C23B33','Trams':'#FFA300','Ferry':'#007DC3','Adelaide Metro bus':'#243E8C','School bus':'#E0A100','Regional coach':'#90489A'},mapoff=['School bus'],

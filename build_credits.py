@@ -11,7 +11,7 @@ CREDITS = [
  ('Timetables and stops', [
   ('Transport for NSW', 'New South Wales timetables, stops and route shapes (Timetables Complete GTFS) and service alerts',
    'Creative Commons Attribution 4.0', 'https://opendata.transport.nsw.gov.au/'),
-  ('Translink, Department of Transport and Main Roads, Queensland', 'South East Queensland timetables, stops and route shapes; the train T-code route mapping and SEQ network map',
+  ('Translink, Department of Transport and Main Roads, Queensland', 'Queensland timetables, stops and route shapes: South East Queensland and the 18 regional town networks (Cairns, Townsville, Toowoomba, Mackay and others); the train T-code route mapping and SEQ network map',
    'Creative Commons Attribution 4.0', 'https://www.data.qld.gov.au/dataset/general-transit-feed-specification-gtfs-translink'),
   ('Department of Transport and Planning, Victoria (Transport Victoria)', 'Victorian train, tram, coach and bus timetables, stops and route shapes',
    'Creative Commons Attribution 4.0', 'https://opendata.transport.vic.gov.au/dataset/gtfs-schedule'),

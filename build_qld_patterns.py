@@ -25,6 +25,10 @@ TNAME={'T1':'Ipswich / Rosewood – Caboolture / Nambour','T2':'Springfield Cent
 routes={r['route_id']:r for r in rows('routes.txt')}
 def line_of(r):
     t=r['route_type'];sn=r['route_short_name']
+    # regional Queensland feeds (merged after SEQ, so their ids don't start with 0:): the ferries join Ferries; town
+    # buses stay off the stopping patterns, like every other bus
+    if ':' in r['route_id'] and not r['route_id'].startswith('0:'):
+        return ('F','MIF' if 'Magnetic' in r['route_long_name'] else sn or r['route_long_name'],'') if t=='4' else None
     if t=='2':
         if sn in TC: return ('T',TC[sn][0],TC[sn][1])
         return ('T',TCOL.get(r['route_color'].upper(),'T?'),'')
@@ -462,9 +466,9 @@ dump('buses.json',dict(B=RES['B'],W=RES['W']))
 dump('busways.json',BWR)
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
 from site_regions import regions_html, CSS as RCSS, JS as RJS
-rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':'Queensland','__REGIONAL__':'South East Queensland',
+rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':'Queensland','__REGIONAL__':'Queensland',
      '__EGA__':'Roma Street','__EGB__':'Nambour','__TZ__':'Australia/Brisbane','__SK__':'qld','__SRC__':'Translink','__LIC__':'Translink, Department of Transport and Main Roads (CC BY 4.0)',
-     '__SUB__':f"Every stopping pattern on South East Queensland rail, G:link, ferries, Brisbane Metro and the busways in the timetable for {f(FEED[0])} to {f(FEED[1])}. Busway routes are shown between busway stations; other buses are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
+     '__SUB__':f"Every stopping pattern on Queensland's rail, G:link, ferries (South East Queensland and Magnetic Island), Brisbane Metro and the busways in the timetable for {f(FEED[0])} to {f(FEED[1])}. Busway routes are shown between busway stations; other buses, including the regional town networks, are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a_,b_ in rep.items(): html=html.replace(a_,b_)
 open(OUT,'w').write(html); log('wrote',OUT)

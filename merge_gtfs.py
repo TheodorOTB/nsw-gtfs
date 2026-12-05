@@ -14,13 +14,19 @@ for n,p in enumerate(sys.argv[2:]):
     else: feeds.append((str(n),z))
 # some feeds start a file with a blank line (Alice Springs routes.txt): skip blank lines
 def lines(z,nm): return (l for l in io.TextIOWrapper(z.open(nm),encoding='utf-8-sig') if l.strip())
+# a feed whose routes name no agency (Queensland's) has them tied to its own agency, so merged feeds keep their operators
+FAG={}
+for tag,z in feeds:
+    if 'agency.txt' in z.namelist():
+        r0=next(csv.DictReader(lines(z,'agency.txt')),None)
+        FAG[tag]=((r0 or {}).get('agency_id') or '').strip() or '_'
 files=collections.OrderedDict()
 for tag,z in feeds:
     for nm in z.namelist():
         if nm.endswith('.txt') and '/' not in nm: files.setdefault(nm,[]).append((tag,z))
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as zo:
     for nm,src in files.items():
-        heads=[]
+        heads=['agency_id'] if nm in ('agency.txt','routes.txt') else []
         for tag,z in src:
             h=next(csv.reader(lines(z,nm)),[])
             for c in h:
@@ -31,6 +37,7 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as zo:
             for tag,z in src:
                 for r in csv.DictReader(lines(z,nm)):
                     r={(k or '').strip():v for k,v in r.items()}
+                    if nm in ('agency.txt','routes.txt') and not (r.get('agency_id') or '').strip() and tag in FAG: r['agency_id']=FAG[tag]
                     if nm=='feed_info.txt' and n: continue
                     w.writerow([(tag+':'+r[c] if c in IDS and r.get(c) and not (nm=='agency.txt' and False) else r.get(c,'')) for c in heads]);n+=1
             f.flush();f.detach()
