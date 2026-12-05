@@ -298,6 +298,9 @@ MODESJ={t:{'label':LBL[t],'hint':CF.get('hints',{}).get(t,HINT[t]),'cats':[[c_,c
 if 'lr' in tabs and 'train' in MODESJ: MODESJ['train']['cats']+=[[c_,col_,1] for c_,col_ in tabs['lr'].items()]
 LRC=next(iter(tabs.get('lr',{})),'Light rail')
 rank={c_:i for i,c_ in enumerate(list(tabs.get('train',{}))+list(tabs.get('lr',{})))}
+# the same description for the combined Australia map
+json.dump({'name':CF['name'],'modes':MODESJ,'buspri':CF.get('buspri',list(tabs.get('bus',{}))),'rank':rank,'lrcat':LRC,'bounds':CF['bounds'],'city':CF['city'],'view':CF['view'],'paytxt':{},'built':dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')},
+          open(os.path.join(outdir,'data','mapmeta.json'),'w'),ensure_ascii=False)
 html=open(TPL).read()
 for k_,v_ in {'__FEED__':feed,'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__BUILT__':dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     '__STATE__':CF['name'],'__MAPMODES__':json.dumps(MODESJ,ensure_ascii=False),'__BUSPRI__':json.dumps(CF.get('buspri',list(tabs.get('bus',{}))),ensure_ascii=False),

@@ -895,7 +895,7 @@ $('jpmd').onchange=()=>{fillLines();const ok=v=>!v||['all origins','all destinat
  if(!ok($('jpa').value))$('jpa').value='';if(!ok($('jpb').value))$('jpb').value='';if(JR&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
-const TABS=['search','lines','map'],MAPSRC='map.html';let tab='search';
+const TABS=['search','lines','map'],MAPSRC='australia.html#nsw';let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
 function setTab(t){if(!TABS.includes(t))t='search';if(tab!=='map'&&ALL)TY[tab]=Math.round(scrollY);const was=tab;tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
 document.body.classList.toggle('maptab',t==='map');$('tip').style.display='none';

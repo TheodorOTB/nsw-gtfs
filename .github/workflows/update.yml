@@ -55,6 +55,9 @@ jobs:
       - name: Build the other states
         continue-on-error: true
         run: ./build_states.sh "https://github.com/${{ github.repository }}/releases/download/latest"
+      - name: Build the combined Australia map
+        continue-on-error: true
+        run: python3 build_combined_map.py site combined_map_template.html
       - name: Build the credits page
         run: python3 build_credits.py site/credits.html
       - name: Keep old patterns.html links working
