@@ -1,3 +1,5 @@
+# Buses and coaches are left out of the stopping-pattern pages (they stay on the maps)
+NOPATTERNS={'B','C'}
 """Rules for each state's pages: which routes go in which network, what each line is called, and the sections the
 bus list is split into. Used by build_state_patterns.py and build_state_map.py (Queensland has its own builder for
 the patterns page, build_qld_patterns.py, because of its T lines and busways; its map uses the rules here).
@@ -69,7 +71,7 @@ def wa(r,ag):
         k=l.replace(' Line','');return dict(m='T',k=k,n=l,map=('train','Perth trains',k,l))
     if t=='4': return dict(m='F',k='Ferry',n='Elizabeth Quay – Mends Street ferry',map=('ferry','Ferry','',l or 'Ferry'))
     if t=='3':
-        if ag=='Transwa': return dict(m='R',k=l or s,n=l or s,og='Coaches',map=('bus','Regional coach',s,l))
+        if ag=='Transwa': return dict(m='C',k=l or s,n=l or s,map=('bus','Regional coach',s,l))
         if 'CAT' in l: return dict(m='B',k=l,n=l+' (free)',sec=[['CAT buses','Free Central Area Transit']],map=('bus','CAT (free)','CAT',l))
         if ag.startswith('Trans') and ag!='Transperth': return dict(m='B',k=s+' '+WA_TOWN(ag),d=s,n=l or (WA_TOWN(ag)+' route '+s),sec=[['Regional towns',WA_TOWN(ag)]],map=('bus','Regional town bus',s,l))
         return dict(m='B',k=s or l,n=l or ('Route '+s),og='Perth buses',map=('bus','Perth bus',s,l))
@@ -109,12 +111,12 @@ CFG={
    view=([-34.93,138.6],11),bounds=[[-38.1,129.0],[-26.0,141.0]],city=[[-35.1,138.45],[-34.65,138.75]]),
  'wa':dict(name='Western Australia',region='Western Australian',tz='Australia/Perth',ega='Perth',egb='Fremantle',
    src='the Public Transport Authority of WA',lic='Data available free of charge from www.transperth.wa.gov.au',classify=wa,agency=WA_AGENCY,
-   modes=[('T','Perth trains','#002F6C'),('F','Ferry','#009645'),('B','Buses','#009645'),('R','Regional trains and coaches','#CF4520')],
+   modes=[('T','Perth trains','#002F6C'),('F','Ferry','#009645'),('R','Regional trains','#CF4520'),('B','Buses','#009645'),('C','Coaches','#CF4520')],
    big=['B'],rail=['T','R'],
    rename=[(r' Stn$','')],hsclean=[(r' Stn\b.*$',''),(r' Transwa .*$',''),(r'^Transwa ','')],
    sections={'B':[['CAT buses','Free Central Area Transit buses in Perth, Fremantle, Joondalup and Midland.'],['Regional towns','Town bus networks in regional WA, by town.']]},
    view=([-31.95,115.86],11),bounds=[[-35.2,113.0],[-17.9,123.0]],city=[[-32.3,115.65],[-31.6,116.1]]),
- 'tas':dict(name='Tasmania',region='Tasmanian',tz='Australia/Hobart',ega='Hobart',egb='Glenorchy',
+ 'tas':dict(name='Tasmania',region='Tasmanian',tz='Australia/Hobart',ega='Brooke Street Pier',egb='Bellerive Pier',
    src='Transport Tasmania',lic='Contains Transport Tasmania GTFS data',classify=tas,regions=TAS_REGIONS,
    modes=[('B','Buses','#008000'),('F','Ferry','#1F78B4')],
    big=['B'],rail=[],
@@ -134,7 +136,7 @@ def qld_prep(outdir):
     import csv,json,os
     for r in csv.reader(open('qld_tcodes.csv',encoding='utf-8-sig')):
         if len(r)>=3 and re.fullmatch(r'[A-Z]{4}',r[0]): QLD['tc'][r[0]]=r[1]
-    try: QLD['bw']={L['k'] for L in json.load(open(os.path.join(outdir,'data','buses.json')))['B'] if L.get('sg')}
+    try: QLD['bw']=set(json.load(open(os.path.join(outdir,'data','busways.json'))))
     except Exception as ex: print('no busway list',ex)
 QTCOL={'27855A':'T1','6CC6E9':'T2','9B60A6':'T3','4778B2':'T4','FFC425':'T5','D53E45':'T6'}
 QTNAME={'T1':'Ipswich / Rosewood – Caboolture / Nambour','T2':'Springfield Central – Kippa-Ring','T3':'Doomben – Roma Street',

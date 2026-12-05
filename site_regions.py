@@ -1,7 +1,7 @@
 """The state and territory picker at the top of every page. Live states are links; the rest open an
 under-construction page in place. Used by the page builders and by add_regions.py for the NSW template."""
-STATES=[('nsw','New South Wales'),('qld','Queensland'),('vic','Victoria'),('act','Canberra (ACT)'),('sa','South Australia'),
-        ('wa','Western Australia'),('tas','Tasmania'),('nt','Northern Territory')]
+STATES=[('nsw','New South Wales'),('qld','Queensland'),('vic','Victoria'),('sa','South Australia'),
+        ('wa','Western Australia'),('tas','Tasmania'),('nt','Northern Territory'),('act','Canberra (ACT)')]
 LIVE={'nsw','qld','vic','sa','wa','tas','nt'}
 def href(frm,to):
     if frm==to: return 'index.html'

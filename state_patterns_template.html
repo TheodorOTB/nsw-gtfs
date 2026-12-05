@@ -170,7 +170,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 
 __REGIONCSS__</style></head><body><main>
 __REGIONS__<h1>__STATE__ stopping patterns</h1>
-<p class="sub">Every stopping pattern on __REGIONAL__ public transport (__MODESTXT__) in the __SRC__ timetable feed for __RANGE__.</p>
+<p class="sub">__SUB__</p>
 <p class="sub" style="font-size:12.5px;margin-top:-16px">Timetable data: __LIC__.</p>
 <nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-map" data-t="map" aria-controls="tp-map">Network map</button></nav>
 <div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
@@ -866,6 +866,8 @@ $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 function unpackAll(){const LAB=ALL.labels||[];for(const m of MK)for(const L of ALL[m]||[]){if(!L.I)continue;
  L.p.forEach(p=>{p[3]=p[3].map(r=>{const g=L.G[r[3]],tm=[r[2]];for(const x of g)tm.push(tm[tm.length-1]+x);return[r[0],L.I[r[1]],tm,LAB[r[4]],r[5]];});});delete L.I;delete L.G;
  if(!COL[L.k])COL[L.k]=readable(L.c||(MODES.find(x=>x[0]===m)||[0,0,''])[2]);}}
+// a section with no train, tram or ferry services (only buses) has the map and nothing else
+function mapOnly(){['search','lines'].forEach(x=>{$('tb-'+x).hidden=true;});TABS.splice(0,2);setTab('map');}
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
 const TABS=['search','lines','map'],MAPSRC='map.html';let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
@@ -909,7 +911,7 @@ function busChips(){const L0=D[cur],lab=(MODES.find(x=>x[0]===mode)||['','routes
   ks.forEach(k=>group(det,ks.length>1?(k||'Other routes'):'',ot.filter(([L])=>(L.og||'')===k)));sec.appendChild(det);wrap.appendChild(sec);}
  if(L0){const p=document.createElement('p');p.className='bsel';const sg=[...new Set((L0.sg||[]).map(x=>x[1]))];p.innerHTML='<span class="code" style="background:'+col(L0.k)+'">'+esc(L0.k)+'</span><b>'+esc(L0.n)+'</b>'+(sg.length?' · '+esc(sg.join(', ')):'');wrap.appendChild(p);}
  if(had){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}}}
-Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);mode=MODES[0][0];unpackAll();D=ALL[mode];md.innerHTML='';
+Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode];md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});

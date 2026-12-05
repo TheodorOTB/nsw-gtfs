@@ -4,7 +4,7 @@ Usage: python3 build_state_patterns.py STATE GTFS.zip site/STATE/index.html stat
 Writes site/STATE/index.html, site/STATE/data/patterns.json and, for states with many bus routes, data/buses.json.
 The method is the same as build_qld_patterns.py and build_patterns.py (NSW)."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time, heapq, base64
-from state_configs import CFG
+from state_configs import CFG, NOPATTERNS
 from site_regions import regions_html, CSS as RCSS, JS as RJS
 T0=time.time()
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)
@@ -23,7 +23,7 @@ RL={}
 for k,r in routes.items():
     a=AG.get(r.get('agency_id',''),AG0) if r.get('agency_id') else (AG0 if len(AG)==1 else AG.get(r.get('agency_id',''),''))
     c=C['classify'](r,a)
-    if c: RL[k]=c
+    if c and c['m'] not in NOPATTERNS: RL[k]=c
 trips={}
 for r in rows('trips.txt'):
     if r['route_id'] in RL: trips[r['trip_id']]=r
@@ -403,8 +403,12 @@ meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[[m,l,c] for m,l,
 dump('patterns.json',dict(meta,**{m:RES[m] for m in RES if m not in big}))
 dump('buses.json',{m:RES[m] for m in big})
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
+LIVE=[l for m,l,_ in C['modes'] if RES.get(m)]
+SRC=C['src'] if C['src'].startswith('the ') else 'the '+C['src']
+SUB=(f"Every stopping pattern on {C['region']} public transport ({', '.join(LIVE)}) in {SRC} timetable feed for {f(FEED[0])} to {f(FEED[1])}. Buses are on the network map." if LIVE else
+     f"{C['name']} has no train, tram or ferry services in {SRC} timetable feed, only buses, so this section has the network map only.")
 rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':C['name'],'__REGIONAL__':C['region'],
-     '__EGA__':C['ega'],'__EGB__':C['egb'],'__TZ__':C['tz'],'__SK__':ST,'__SRC__':C['src'],'__LIC__':C['lic'],'__MODESTXT__':', '.join(l for m,l,_ in C['modes'] if RES.get(m)),
+     '__EGA__':C['ega'],'__EGB__':C['egb'],'__TZ__':C['tz'],'__SK__':ST,'__SRC__':C['src'],'__LIC__':C['lic'],'__SUB__':SUB,
      '__REGIONS__':regions_html(ST),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a,b in rep.items(): html=html.replace(a,b)
