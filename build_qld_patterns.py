@@ -366,12 +366,16 @@ RES={'T':[],'L':[],'F':[],'B':[],'W':[]};BWR=['M1','M2']
 # the whole route is kept beside it, for when one route is looked at on its own
 BWSET={s for v in BUSWAY.values() for s in v}|{'Queen Street bus station'}
 def on_busway(runs):
+    # each unbroken stretch of busway stations is its own trip: where a route leaves the busway (61 along Logan Road
+    # between Woolloongabba and Stones Corner) it is split, so no link is drawn that isn't busway
     out=[]
     for d,seq,ds in runs:
-        ix=[i for i,(n,_) in enumerate(seq) if n in BWSET]
-        if len(ix)>=2:
-            part=tuple(x for x in seq[ix[0]:ix[-1]+1] if x[0] in BWSET)
-            if len(part)>=2: out.append((d,part,ds))
+        part=[]
+        for x in list(seq)+[('',0)]:
+            if x[0] in BWSET: part.append(x)
+            else:
+                if len(part)>=2: out.append((d,tuple(part),ds))
+                part=[]
     return out
 for (m,code),runs in sorted(G.items(),key=lambda x:(x[0][0],num(x[0][1]),x[0][1])):
     # buses are left out of the stopping patterns, apart from Brisbane Metro; the map still needs to know which run along the busways
