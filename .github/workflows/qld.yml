@@ -1,0 +1,51 @@
+name: Fetch QLD Translink GTFS
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download every resource in the Translink GTFS dataset
+        shell: bash
+        run: |
+          mkdir -p qld
+          curl -sSfL --retry 3 -o pkg.json \
+            "https://www.data.qld.gov.au/api/3/action/package_show?id=general-transit-feed-specification-gtfs-translink"
+          python3 - <<'EOF' > list.tsv
+          import json, re
+          pkg = json.load(open("pkg.json"))["result"]
+          for r in pkg["resources"]:
+              name = re.sub(r"[^A-Za-z0-9]+", "_", r["name"]).strip("_")
+              ext = (r.get("format") or "").lower() or r["url"].rsplit(".", 1)[-1].lower()
+              print(f"{name}.{ext}\t{r['url']}")
+          EOF
+          cat list.tsv
+          fails=0
+          while IFS=$'\t' read -r name url; do
+            if curl -sSfL --retry 3 -o "qld/$name" "$url"; then
+              echo "OK   $name $(du -h "qld/$name" | cut -f1)"
+            else
+              echo "FAIL $name $url"; rm -f "qld/$name"; fails=$((fails+1))
+            fi
+          done < list.tsv
+          echo "Failures: $fails"
+      - name: Unpack the zips and compress everything into one archive
+        shell: bash
+        run: |
+          cd qld
+          for z in *.zip; do
+            d="${z%.zip}"; mkdir -p "$d"
+            unzip -q "$z" -d "$d" && rm "$z" || echo "Kept $z (could not unzip)"
+          done
+          cd ..
+          (date -u; cat list.tsv; echo; du -ah qld) > qld/manifest.txt
+          tar -cf - qld | xz -9e -T0 > qld-gtfs.tar.xz
+          ls -la qld-gtfs.tar.xz
+      - name: Publish to the "qld-gtfs" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view qld-gtfs -R ${{ github.repository }} || gh release create qld-gtfs -R ${{ github.repository }} --title "QLD Translink GTFS" --notes "All files from data.qld.gov.au Translink GTFS dataset, unpacked and recompressed with xz"
+          gh release upload qld-gtfs qld-gtfs.tar.xz qld/manifest.txt --clobber -R ${{ github.repository }}
