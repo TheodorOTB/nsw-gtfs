@@ -6,3 +6,10 @@ gtfs_nswtrains.zip https://api.transport.nsw.gov.au/v1/gtfs/schedule/nswtrains
 gtfs_sydneytrains.zip https://api.transport.nsw.gov.au/v2/gtfs/schedule/sydneytrains
 gtfs_metro.zip https://api.transport.nsw.gov.au/v2/gtfs/schedule/metro
 alerts.pb https://api.transport.nsw.gov.au/v2/gtfs/alerts/all
+SEQ_GTFS.zip https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip
+VIC_GTFS.zip ckan:https://opendata.transport.vic.gov.au/api/3/action/package_show?id=gtfs-schedule
+SA_GTFS.zip https://gtfs.adelaidemetro.com.au/v1/static/latest/google_transit.zip
+WA_GTFS.zip https://www.transperth.wa.gov.au/TimetablePDFs/GoogleTransit/Production/google_transit.zip
+TAS_GTFS.zip https://www.transport.tas.gov.au/__data/assets/file/0011/557615/tas_gtfs.zip
+NT_DARWIN_GTFS.zip https://dli.nt.gov.au/data-feeds/bus-gtfs/google-transit-darwin.zip
+NT_ALICE_GTFS.zip https://dli.nt.gov.au/data-feeds/bus-gtfs/google-transit-alice-springs.zip

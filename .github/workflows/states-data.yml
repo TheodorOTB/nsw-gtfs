@@ -1,0 +1,32 @@
+name: Fetch state timetables (states branch)
+# Downloads the non-NSW timetables in datasets.txt into the "states-data" release, for building and testing the
+# state pages on the states branch. The live site and its "latest" release are not touched.
+on:
+  push:
+    branches: [states]
+    paths: [datasets.txt, fetch_dataset.py, .github/workflows/states-data.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download
+        shell: bash
+        run: |
+          mkdir -p out
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            case "$name" in \#*) continue;; esac
+            case "$url" in *api.transport.nsw.gov.au*) continue;; esac
+            if python3 fetch_dataset.py "out/$name" "$url"; then echo "OK   $name $(du -h "out/$name" | cut -f1)"; else echo "FAIL $name"; rm -f "out/$name"; fi
+          done < datasets.txt
+          (date -u; ls -la out) > out/manifest.txt
+      - name: Publish to the "states-data" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view states-data -R ${{ github.repository }} || gh release create states-data -R ${{ github.repository }} --target states --title "State timetables (testing)" --notes "Timetables for the state pages being built on the states branch"
+          gh release upload states-data out/* --clobber -R ${{ github.repository }}

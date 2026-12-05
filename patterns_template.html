@@ -154,7 +154,26 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .jtg span.off{visibility:hidden}
 .jtg[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cont{color:var(--muted)}
+
+/* state and territory picker: live sections are links, the rest open an under-construction page */
+.regions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding:2px}
+.regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
+.regions a:hover{border-color:var(--ink)}
+.regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
+.regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
+#uc{padding:10px 0 60px}
+#uc .tape{height:22px;border-radius:4px;background:repeating-linear-gradient(-45deg,#F2C200 0 18px,#1E2329 18px 36px)}
+#uc .sign{margin:22px 0;padding:34px 20px;text-align:center;border:3px solid #1E2329;border-radius:10px;background:#F2C200;color:#1E2329}
+#uc .sign b{display:block;font-size:clamp(28px,6vw,52px);font-weight:800;letter-spacing:.04em;line-height:1.05}
+#uc .sign span{display:block;margin-top:10px;font-size:18px;font-weight:600}
+#uc p{color:var(--muted);font-size:15px;max-width:60ch}
+body.uc-on main>*:not(.regions):not(#uc){display:none!important}
+body.uc-on{overflow:auto!important}
 </style></head><body><main>
+<nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><button type="button" class="soon" data-r="Victoria" title="Victoria: under construction">Victoria</button><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><button type="button" class="soon" data-r="South Australia" title="South Australia: under construction">South Australia</button><button type="button" class="soon" data-r="Western Australia" title="Western Australia: under construction">Western Australia</button><button type="button" class="soon" data-r="Tasmania" title="Tasmania: under construction">Tasmania</button><button type="button" class="soon" data-r="Northern Territory" title="Northern Territory: under construction">Northern Territory</button></nav>
+<section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
+<p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. New South Wales and Queensland are ready now: choose one above.</p></section>
 <h1>NSW stopping patterns</h1>
 <p class="sub">Every stopping pattern on NSW intercity lines, Sydney Trains and ferries in the timetable feed for __RANGE__.</p>
 <nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-map" data-t="map" aria-controls="tp-map">Network map</button></nav>
@@ -873,4 +892,10 @@ chips();brs();draw();if(sel>=0)tt();jpInit();
 setTab(location.hash&&new URLSearchParams(location.hash.slice(1)).get('from')?'search':(SAVED&&SAVED.tab)||'search');
 // back to the same spot on the page, once the drawings are in
 if(SAVED&&SAVED.ty)Object.assign(TY,SAVED.ty);if(SAVED&&!location.hash&&tab!=='map'&&TY[tab])requestAnimationFrame(()=>scrollTo(0,TY[tab]));}).catch(()=>{$('meta').textContent='Could not load the timetable data. Refresh to try again.';});
-</script></body></html>
+</script>
+<script>{/* state picker: an under-construction page for the states not built yet; the current state's button takes you back */
+const ucOff=()=>{document.body.classList.remove('uc-on');document.getElementById('uc').hidden=true;document.querySelectorAll('.regions .soon').forEach(b=>b.setAttribute('aria-pressed','false'));if(typeof setTab==='function'&&typeof tab!=='undefined')setTab(tab);};
+document.querySelectorAll('.regions .soon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.regions .soon').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+ document.getElementById('ucn').textContent=b.dataset.r;document.getElementById('ucn2').textContent=b.dataset.r;document.getElementById('uc').hidden=false;document.body.classList.add('uc-on');document.body.classList.remove('maptab');scrollTo(0,0);});
+const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};}</script>
+</body></html>
