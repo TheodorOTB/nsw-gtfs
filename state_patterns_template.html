@@ -177,6 +177,7 @@ __REGIONS__<h1>__STATE__ stopping patterns</h1>
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
 <form id="jpf" class="jpf" autocomplete="off">
+<label class="d">Mode<select id="jpmd" required aria-required="true"><option value="">Choose a mode</option></select></label>
 <label class="cb">From<input id="jpa" placeholder="e.g. __EGA__" required role="combobox" aria-autocomplete="list"></label>
 <button type="button" id="jpsw" aria-label="Swap stations" title="Swap stations">⇄</button>
 <label class="cb">To<input id="jpb" placeholder="e.g. __EGB__" required role="combobox" aria-autocomplete="list"></label>
@@ -595,8 +596,8 @@ const SK='__SK__-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage
 const gKey=g=>g.stops.join('>')+'|'+g.path.join('>'),pKey=(L,p)=>p[0].map(x=>L.st[x%1000]).join('>');
 function saveState(){if(!ALL)return;if(tab!=='map')TY[tab]=Math.round(scrollY);const L=D[cur];
 const st={tab,ty:TY,mode,line:L&&L.k,flip,rare:showRare,pages:pageSel,br:L&&L.br?[...brSel].map(i=>L.br[i]&&L.br[i][0]):[],pat:L&&sel>=0&&L.p[sel]?pKey(L,L.p[sel]):null,dir,
- inp:[$('jpa').value,$('jpb').value,$('jpln').value,$('jpd').value,$('jpdt').value]};
-if(JR){const q={from:JR.A,to:JR.B,day:JR.day};if(JR.day==='date')q.date=JR.date;if(JR.line)q.line=JR.line;if(JR.onw)q.onward='1';if(JR.onb)q.before='1';st.search=new URLSearchParams(q).toString();
+ inp:[$('jpa').value,$('jpb').value,$('jpln').value,$('jpd').value,$('jpdt').value,$('jpmd').value]};
+if(JR){const q={mode:$('jpmd').value,from:JR.A,to:JR.B,day:JR.day};if(JR.day==='date')q.date=JR.date;if(JR.line)q.line=JR.line;if(JR.onw)q.onward='1';if(JR.onb)q.before='1';st.search=new URLSearchParams(q).toString();
  st.js={stop:JR.stop,skip:JR.skip,all:JR.all,skp:SKP,pick:jsel>=0&&JR.G[jsel]?gKey(JR.G[jsel]):null};}
 try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}}
 addEventListener('pagehide',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState();});
@@ -604,18 +605,28 @@ const TY={search:0,lines:0};
 let JN=[],JR=null,jsel=-1,NXY={},F0=0,DB=[],ONW=false,ONB=false,SKP=false;
 const lineOf=k=>{for(const m of MK)for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
 // stations offered in the boxes: every station, or only the chosen line's
-const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):JN;};
+// the network a search is on: one must be chosen first; the station and line lists then offer only that network's
+const modeOK=m=>MODES.some(x=>x[0]===m&&(ALL[m]||[]).length);
+const jpModes=()=>{const m=$('jpmd').value;return m?[m]:MODES.map(x=>x[0]);};
+const MNC={};const MN=()=>{const m=$('jpmd').value;if(!m)return JN;if(!MNC[m])MNC[m]=[...new Set((ALL[m]||[]).flatMap(L=>L.st))].sort((a,b)=>a.localeCompare(b));return MNC[m];};
+const lineMode=k=>{for(const x of MODES)if((ALL[x[0]]||[]).some(L=>L.k===k))return x[0];return '';};
+function fillModes(){$('jpmd').innerHTML='<option value="">Choose a mode</option>'+MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>'<option value="'+x[0]+'">'+esc(x[1])+'</option>').join('');}
+function fillLines(){const ls=$('jpln'),v=ls.value,m=$('jpmd').value;ls.innerHTML='<option value="">Any line</option>';
+ MODES.filter(x=>(!m||x[0]===m)&&(ALL[x[0]]||[]).length).forEach(([mm,lab])=>{let par=ls;if(!m){par=document.createElement('optgroup');par.label=lab;ls.appendChild(par);}
+  ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.k===L.n?L.n:L.k+' '+L.n;par.appendChild(o);});});
+ if([...ls.options].some(o=>o.value===v))ls.value=v;}
+const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):MN();};
 function jpInit(){const s=new Set();for(const m of MK)(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
-const ls=$('jpln');MODES.forEach(([m,lab])=>{const og=document.createElement('optgroup');og.label=lab;(ALL[m]||[]).forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.k+' '+L.n;og.appendChild(o);});ls.appendChild(og);});
+const ls=$('jpln');fillModes();fillLines();
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
 let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'__TZ__'}).format(new Date());}catch(e){today=ALL.feed[0];}
 dt.value=today<ALL.feed[0]?ALL.feed[0]:today>ALL.feed[1]?ALL.feed[1]:today;}
 DB=(ALL.days||[]).map(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;});
-const h=new URLSearchParams(location.hash.slice(1)||(SAVED&&SAVED.search)||'');if(h.get('line')&&lineOf(h.get('line')))ls.value=h.get('line');if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');ONW=h.get('onward')==='1';ONB=h.get('before')==='1';if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);
+const h=new URLSearchParams(location.hash.slice(1)||(SAVED&&SAVED.search)||'');if(h.get('mode')&&modeOK(h.get('mode'))){$('jpmd').value=h.get('mode');fillLines();}else if(h.get('line')&&lineMode(h.get('line'))){$('jpmd').value=lineMode(h.get('line'));fillLines();}if(h.get('line')&&lineOf(h.get('line')))ls.value=h.get('line');if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');ONW=h.get('onward')==='1';ONB=h.get('before')==='1';if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);
  const J=!location.hash&&SAVED&&SAVED.js;if(J&&JR&&JR.G){const opts=id=>[...$(id).options].map(o=>o.value);JR.stop=opts('jps1').includes(J.stop)?J.stop:'';JR.skip=opts('jps2').includes(J.skip)?J.skip:'';JR.all=!!J.all;SKP=!!J.skp;
   jsel=J.pick?JR.G.findIndex(g=>gKey(g)===J.pick):-1;jpDraw();}}
-else if(!location.hash&&SAVED&&SAVED.inp){const [a,b,l,d,t]=SAVED.inp;$('jpa').value=a||'';$('jpb').value=b||'';if(l&&lineOf(l))ls.value=l;if(d)$('jpd').value=d;if(t)dt.value=t;jpDays();}}
+else if(!location.hash&&SAVED&&SAVED.inp){const [a,b,l,d,t,md]=SAVED.inp;if(md&&modeOK(md)){$('jpmd').value=md;fillLines();}$('jpa').value=a||'';$('jpb').value=b||'';if(l&&lineOf(l))ls.value=l;if(d)$('jpd').value=d;if(t)dt.value=t;jpDays();}}
 function jpDays(){$('jpdl').hidden=$('jpd').value!=='date';}
 // station box with a suggestion list; the To box always offers All destinations first, ruled off from the stations
 function combo(inp,allLab){const withAll=!!allLab;const box=document.createElement('div');box.className='cbl';box.hidden=true;box.setAttribute('role','listbox');inp.parentNode.appendChild(box);let act=-1,items=[];
@@ -665,7 +676,7 @@ if(RAILM.has(m)){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.pu
 CRS.set(k,n);return n;}
 const XC=new Map();function xcourse(X){if(XC.has(X))return XC.get(X);const N=X.st,o=[N[0]];for(let i=1;i<N.length;i++)if(N[i]!==N[i-1])o.push(...fill(N[i-1],N[i]).slice(1));XC.set(X,o);return o;}
 function jpSearch(A,B,day,date,line,onw,onb){const G=new Map();
-for(const m of MK)for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
+for(const m of jpModes())for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
 let bi=-1,bj=-1;if(A==='*'&&B==='*'){bi=0;bj=ids.length-1;}else if(A==='*'){const j=ids.indexOf(ib);if(j>0){bi=0;bj=j;}}else if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
 if(bi<0||!onDay(r,day,date))return;
@@ -687,7 +698,7 @@ const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 // run-through trains: one train the timetable splits into two trips on different lines (a T2 from Newtown ends at
 // Central and carries on as a T8 round the City Circle to the Airport). They count as direct when the two stations
 // are either side of the hand-over; a search that stays on one side already finds the trip itself
-if(!(A==='*'&&B==='*'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
+if(!(A==='*'&&B==='*')&&jpModes().includes('T'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
  const ia=A==='*'?0:N.indexOf(A),ib=B==='*'?N.length-1:N.lastIndexOf(B);if(ia<0||ib<0||!(ia<J&&ib>J))continue;
  const bi=ia,bj=ib,be=onw&&B!=='*'?N.length-1:bj,bs=onb&&A!=='*'?0:bi;
  X.r.forEach(([t0,gi,lab,dk])=>{const tm=[t0];X.g[gi].forEach(x=>tm.push(tm[tm.length-1]+x));if(!onDay([0,null,tm,lab,dk],day,date))return;
@@ -707,6 +718,7 @@ const LO=[...MK].flatMap(m=>ALL[m]||[]).map(L=>L.k),li=k=>{const i=LO.indexOf(k)
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
 out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),line=$('jpln').value,LN=lineOf(line),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
+if(!$('jpmd').value){box.innerHTML='<p class="meta">Choose a mode first: '+esc(MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>x[1]).join(', '))+'.</p>';$('jpmd').focus();return;}
 if(!A||!B){const v=(!A?$('jpa'):$('jpb')).value.trim(),lv=v.toLowerCase(),sug=JN.filter(n=>n.toLowerCase().includes(lv)).slice(0,8);
 box.innerHTML='<p class="meta">No station called “'+esc(v)+'”.'+(sug.length&&lv?' Did you mean '+sug.map(esc).join(', ')+'?':' Pick a name from the list.')+'</p>';return;}
 if(A==='*'&&B==='*'&&!line){box.innerHTML='<p class="meta">Choose a station in at least one of the boxes, or choose a line.</p>';return;}
@@ -714,7 +726,7 @@ if(LN){const off=[A,B].filter(n=>n!=='*'&&!LN.st.includes(n));if(off.length){box
 if(A===B&&A!=='*'){box.innerHTML='<p class="meta">Choose two different stations.</p>';return;}
 if(day==='date'&&(!date||date<ALL.feed[0]||date>ALL.feed[1])){box.innerHTML='<p class="meta">Choose a date between '+esc(niceDate(ALL.feed[0]))+' and '+esc(niceDate(ALL.feed[1]))+', the period this timetable covers.</p>';return;}
 $('jpa').value=A==='*'?'All origins':A;$('jpb').value=B==='*'?'All destinations':B;
-if(push){const q={from:A,to:B,day};if(day==='date')q.date=date;if(line)q.line=line;if(ONW&&B!=='*')q.onward='1';if(ONB&&A!=='*')q.before='1';// saving the search in the address fails inside some embedded previews; the search still runs
+if(push){const q={mode:$('jpmd').value,from:A,to:B,day};if(day==='date')q.date=date;if(line)q.line=line;if(ONW&&B!=='*')q.onward='1';if(ONB&&A!=='*')q.before='1';// saving the search in the address fails inside some embedded previews; the search still runs
 try{history.replaceState(null,'','#'+new URLSearchParams(q).toString());}catch(e){}}
 const onw=ONW&&B!=='*',onb=ONB&&A!=='*';JR={A,B,day,date,line,onw,onb,G:jpSearch(A,B,day,date,line,onw,onb),all:false,stop:'',skip:''};jsel=-1;jpDraw();}
 const toTxt=()=>JR.B==='*'?' to all destinations':' to '+JR.B;
@@ -860,7 +872,9 @@ $('jpgo').onclick=()=>{if(ALL)jpRun();};
 $('jpf').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.defaultPrevented&&e.target.tagName==='INPUT'){e.preventDefault();if(ALL)jpRun();}});
 $('jpsw').onclick=()=>{const sw=v=>v.trim().toLowerCase()==='all destinations'?'All origins':v.trim().toLowerCase()==='all origins'?'All destinations':v;const a=$('jpa').value;$('jpa').value=sw($('jpb').value);$('jpb').value=sw(a);if(ALL&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpd').onchange=()=>{jpDays();if(JR)jpRun();};
-$('jpln').onchange=()=>{if(JR)jpRun();};
+$('jpln').onchange=()=>{const lm=lineMode($('jpln').value);if(lm&&!$('jpmd').value){$('jpmd').value=lm;fillLines();}if(JR)jpRun();};
+$('jpmd').onchange=()=>{fillLines();const ok=v=>!v||['all origins','all destinations'].includes(v.trim().toLowerCase())||MN().includes(v.trim());
+ if(!ok($('jpa').value))$('jpa').value='';if(!ok($('jpb').value))$('jpb').value='';if(JR&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 // runs are stored as a start time plus a shared list of minutes between stops; stop lists and day labels are shared too
 function unpackAll(){const LAB=ALL.labels||[];for(const m of MK)for(const L of ALL[m]||[]){if(!L.I)continue;

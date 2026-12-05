@@ -421,7 +421,7 @@ def pack(L):
 for m in RES:
     for L in RES[m]: pack(L)
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','data'),exist_ok=True)
-meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[['T','Trains','#27855A'],['L','G:link','#D99A00'],['F','Ferries','#2A9BA3'],['B','Brisbane Metro','#4E9A2E']],'rail':['T']}
+meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[['T','Rail','#27855A'],['L','G:link','#D99A00'],['F','Ferries','#2A9BA3'],['B','Brisbane Metro','#4E9A2E']],'rail':['T']}
 def dump(name,obj):
     p=os.path.join(os.path.dirname(OUT) or '.','data',name)
     json.dump(obj,open(p,'w'),separators=(',',':'),ensure_ascii=False); log('wrote',p,round(os.path.getsize(p)/1e6,1),'MB')
@@ -433,7 +433,7 @@ f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
 from site_regions import regions_html, CSS as RCSS, JS as RJS
 rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':'Queensland','__REGIONAL__':'South East Queensland',
      '__EGA__':'Roma Street','__EGB__':'Nambour','__TZ__':'Australia/Brisbane','__SK__':'qld','__SRC__':'Translink','__LIC__':'Translink, Department of Transport and Main Roads (CC BY 4.0)',
-     '__SUB__':f"Every stopping pattern on South East Queensland trains, G:link, ferries and Brisbane Metro in the Translink timetable feed for {f(FEED[0])} to {f(FEED[1])}. Other buses are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
+     '__SUB__':f"Every stopping pattern on South East Queensland rail, G:link, ferries and Brisbane Metro in the Translink timetable feed for {f(FEED[0])} to {f(FEED[1])}. Other buses are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a_,b_ in rep.items(): html=html.replace(a_,b_)
 open(OUT,'w').write(html); log('wrote',OUT)

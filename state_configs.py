@@ -36,7 +36,7 @@ def vic(r,ag):
     if f=='3': return dict(m='L',k=s,n=l,map=('lr','Trams',s,l))
     if f in ('1','10'):
         k=s if f=='1' else l
-        return dict(m='R',k=k,n=(k+' line') if f=='1' else l+' ('+s+')',map=('train','V/Line trains' if f=='1' else 'Interstate trains',k,l))
+        return dict(m='T',k=k,n=('V/Line '+k+' line') if f=='1' else l+' ('+s+')',map=('train','V/Line trains' if f=='1' else 'Interstate trains',k,l))
     if f=='5': return dict(m='C',k=l,n=l,sec=[['V/Line coaches',s if s not in ('Coach','') else 'Other coaches']],map=('bus','V/Line coach','',l))
     if f=='11': return dict(m='B',k='SkyBus '+re.sub(r'(?i)^sky ?bus *-? *','',l),d=re.sub(r'(?i)^sky ?bus *-? *','',l).split(' - ')[-1],n=l,sec=[['Airport buses','SkyBus']],map=('bus','SkyBus','SkyBus',l))
     if f in ('4','6'):
@@ -67,7 +67,7 @@ WA_TOWN=lambda ag: re.sub(r'^Trans','',ag)
 def wa(r,ag):
     t=rt(r);s=sn(r);l=ln(r)
     if t=='2':
-        if ag=='Transwa': return dict(m='R',k=l,n=l,map=('train','Regional trains',l,l))
+        if ag=='Transwa': return dict(m='T',k=l,n=l+' (regional)',map=('train','Regional trains',l,l))
         k=l.replace(' Line','');return dict(m='T',k=k,n=l,map=('train','Perth trains',k,l))
     if t=='4': return dict(m='F',k='Ferry',n='Elizabeth Quay – Mends Street ferry',map=('ferry','Ferry','',l or 'Ferry'))
     if t=='3':
@@ -76,7 +76,7 @@ def wa(r,ag):
         if ag.startswith('Trans') and ag!='Transperth': return dict(m='B',k=s+' '+WA_TOWN(ag),d=s,n=l or (WA_TOWN(ag)+' route '+s),sec=[['Regional towns',WA_TOWN(ag)]],map=('bus','Regional town bus',s,l))
         return dict(m='B',k=s or l,n=l or ('Route '+s),og='Perth buses',map=('bus','Perth bus',s,l))
     return None
-WA_AGENCY={'Transperth':'Perth public transport'}
+WA_AGENCY={'Transperth':'Perth public transport','Transwa':'Regional WA trains and coaches'}
 
 # ---------------------------------------------------------------- Tasmania
 def tas(r,ag):
@@ -95,15 +95,15 @@ def nt(r,ag):
 CFG={
  'vic':dict(name='Victoria',region='Victorian',tz='Australia/Melbourne',ega='Flinders Street',egb='Frankston',
    src='Transport Victoria',lic='Contains Transport Victoria open data (CC BY 4.0)',classify=vic,
-   modes=[('T','Metro trains','#0072CE'),('L','Trams','#78BE20'),('R','V/Line trains','#8F1A95'),('C','V/Line coaches','#A57FB2'),('B','Buses','#FF8200')],
-   big=['B','C'],rail=['T','R'],
+   modes=[('T','Rail','#0072CE'),('L','Trams','#78BE20'),('C','V/Line coaches','#A57FB2'),('B','Buses','#FF8200')],
+   big=['B','C'],rail=['T'],
    rename=[(r' Railway Station( \(.*\))?$',''),(r' Station( \(.*\))?$','')],
    sections={'B':[['SmartBus','Melbourne\'s high-frequency orbital and cross-town routes.'],['Airport buses','SkyBus services to Melbourne and Avalon airports.'],['Regional town buses','Town and local bus routes in regional Victoria, by town.']],
              'C':[['V/Line coaches','Coaches that extend and connect with V/Line trains, by corridor.']]},
    view=([-37.81,144.96],10),bounds=[[-39.2,140.9],[-33.9,150.0]],city=[[-37.95,144.75],[-37.65,145.2]]),
  'sa':dict(name='South Australia',region='South Australian',tz='Australia/Adelaide',ega='Adelaide',egb='Glenelg',
    src='Adelaide Metro',lic='Adelaide Metro – Department for Infrastructure and Transport, South Australia',classify=sa,
-   modes=[('T','Trains','#C23B33'),('L','Trams','#FFA300'),('F','Ferry','#007DC3'),('B','Buses','#243E8C'),('C','Regional coaches','#90489A')],
+   modes=[('T','Rail','#C23B33'),('L','Trams','#FFA300'),('F','Ferry','#007DC3'),('B','Buses','#243E8C'),('C','Regional coaches','#90489A')],
    big=['B','C'],rail=['T'],
    rename=[(r'^Zone [A-Z0-9]+ ',''),(r' - (North|South|East|West|North East|North West|South East|South West) side( \(.*\))?$',''),(r' Railway Station$','')],
    stopsections={'B':{'O-Bahn':{'O-Bahn busway':['Tea Tree Plaza Interchange','Paradise Interchange','Klemzig Interchange','Paradise Interchange Terminus']}}},
@@ -111,8 +111,8 @@ CFG={
    view=([-34.93,138.6],11),bounds=[[-38.1,129.0],[-26.0,141.0]],city=[[-35.1,138.45],[-34.65,138.75]]),
  'wa':dict(name='Western Australia',region='Western Australian',tz='Australia/Perth',ega='Perth',egb='Fremantle',
    src='the Public Transport Authority of WA',lic='Data available free of charge from www.transperth.wa.gov.au',classify=wa,agency=WA_AGENCY,
-   modes=[('T','Perth trains','#002F6C'),('F','Ferry','#009645'),('R','Regional trains','#CF4520'),('B','Buses','#009645'),('C','Coaches','#CF4520')],
-   big=['B'],rail=['T','R'],
+   modes=[('T','Rail','#002F6C'),('F','Ferry','#009645'),('B','Buses','#009645'),('C','Coaches','#CF4520')],
+   big=['B'],rail=['T'],
    rename=[(r' Stn$','')],hsclean=[(r' Stn\b.*$',''),(r' Transwa .*$',''),(r'^Transwa ','')],
    sections={'B':[['CAT buses','Free Central Area Transit buses in Perth, Fremantle, Joondalup and Midland.'],['Regional towns','Town bus networks in regional WA, by town.']]},
    view=([-31.95,115.86],11),bounds=[[-35.2,113.0],[-17.9,123.0]],city=[[-32.3,115.65],[-31.6,116.1]]),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the stopping-pattern page (Intercity, Sydney Trains, ferries) from a TfNSW GTFS zip.
+"""Build the stopping-pattern page (Intercity, Sydney Trains, Sydney Metro, ferries) from a TfNSW GTFS zip.
 Usage: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
 Writes site/index.html (the home page) and site/data/patterns.json."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time
@@ -23,6 +23,7 @@ def net(r):
     if r['route_desc']=='Intercity Trains Network': return 'I'
     if r['route_desc']=='Sydney Trains Network': return 'T'
     if r['route_type']=='4': return 'F'
+    if r['route_type']=='401': return 'M'   # Sydney Metro: shown under Rail, but on its own track
 want={k:net(r) for k,r in routes.items() if net(r)}
 trips={r['trip_id']:r for r in rows('trips.txt') if r['route_id'] in want}
 seq=collections.defaultdict(list)
@@ -360,13 +361,14 @@ for t in seq:
 GPHYS={'T':physset([t for (n,_,_),tl in groups.items() if n=='T' for t in tl])}
 RAIL=trackgraph(GPHYS['T']|physset([t for (n,_,_),tl in groups.items() if n=='I' for t in tl]))
 def num(c): m=re.search(r'\d+',c); return int(m.group()) if m else 999
-RES={'I':[],'T':[],'F':[]}
+RES={'I':[],'T':[],'M':[],'F':[]}
 for (n,sn,ln),tl in sorted(groups.items(),key=lambda x:(x[0][0],0 if re.fullmatch(r'[TF]\d+',x[0][1]) else 1,num(x[0][1]),x[0][1])):
     if n=='I' and sn not in IC: continue
     fixed_key=sn
     phys=(GPHYS['T'] if n=='T' else set())|physset(tl)
     d=build(tl,phys,IC.get(sn) if n=='I' else None,RAIL if n in 'IT' else None)
     d.update(k=sn,n=ICNAME.get(sn) or (ln[len(sn)+1:] if ln.startswith(sn+' ') else ln))
+    if n=='M': d['mt']=1
     RES[n].append(d); log(sn,len(d['st']),'stations',len(d['p']),'patterns')
 RES['I'].sort(key=lambda L:list(ICNAME).index(L['k']))
 
