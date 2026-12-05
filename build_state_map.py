@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Build the South East Queensland public transport map from a Translink GTFS zip.
-Usage: python3 build_qld_map.py SEQ_GTFS.zip site/qld/map.html qld_map_template.html qld_tcodes.csv site/qld/data/buses.json
-Same as build_map.py (NSW) apart from how routes are sorted into networks."""
-import sys, re, json, time, zipfile, collections, datetime as dt
+"""Build a state's public transport map from its GTFS zip, using the rules in state_configs.py.
+Usage: python3 build_state_map.py STATE GTFS.zip site/STATE/map.html state_map_template.html
+Same method as build_map.py (NSW); stop times are read in pieces and kept as numbers, so Victoria's
+18 million fit in memory."""
+import sys, os, re, json, time, zipfile, collections, datetime as dt
 import numpy as np, pandas as pd
 from shapely.geometry import LineString
 T0=time.time()
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)
-ZIP=sys.argv[1] if len(sys.argv)>1 else 'SEQ_GTFS.zip'; OUT=sys.argv[2] if len(sys.argv)>2 else 'site/qld/map.html'
-TCODES=sys.argv[4] if len(sys.argv)>4 else 'qld_tcodes.csv'; BUSJSON=sys.argv[5] if len(sys.argv)>5 else 'site/qld/data/buses.json'
+from state_configs import CFG
+ST=sys.argv[1];CF=CFG[ST];ZIP=sys.argv[2];OUT=sys.argv[3];TPL=sys.argv[4] if len(sys.argv)>4 else 'state_map_template.html'
 zf=zipfile.ZipFile(ZIP)
-rd=lambda n,**k: pd.read_csv(zf.open(n),dtype=str,encoding='utf-8-sig',low_memory=False,**k)
+rd=lambda n,**k: pd.read_csv(zf.open(n),dtype=str,encoding='utf-8-sig',low_memory=False,skip_blank_lines=True,**k)
 
 def enc(coords):
     out=[];pl=0;pn=0
@@ -24,40 +25,28 @@ def enc(coords):
     return ''.join(out)
 
 r=rd('routes.txt'); a=rd('agency.txt'); t=rd('trips.txt',usecols=['route_id','shape_id','trip_id','direction_id','trip_headsign','service_id'])
-if 'agency_id' not in r: r['agency_id']=a.agency_id.iloc[0] if 'agency_id' in a else ''
+a=a if len(a) else pd.DataFrame({'agency_id':[''],'agency_name':['']})
 if 'agency_id' not in a: a['agency_id']=''
+if 'agency_id' not in r or r.agency_id.isna().all(): r['agency_id']=a.agency_id.iloc[0]
+r['agency_id']=r.agency_id.fillna(a.agency_id.iloc[0])
 r=r.merge(a[['agency_id','agency_name']],on='agency_id',how='left')
-r=r[r.route_type.isin(['3','2','0','4'])].copy()
 r['route_desc']=r['route_desc'].fillna('') if 'route_desc' in r else ''
 
-# ---------- classify (Queensland) ----------
-TC={}
-for _r in __import__('csv').reader(open(TCODES,encoding='utf-8-sig')):
-    if len(_r)>=3 and re.fullmatch(r'[A-Z]{4}',_r[0]): TC[_r[0]]=(_r[1],_r[2])
-TCOL={'27855A':'T1','6CC6E9':'T2','9B60A6':'T3','4778B2':'T4','FFC425':'T5','D53E45':'T6'}
-TNAME={'T1':'Ipswich / Rosewood – Caboolture / Nambour','T2':'Springfield Central – Kippa-Ring','T3':'Doomben – Roma Street',
- 'T4':'Cleveland – Shorncliffe','T5':'Varsity Lakes – Brisbane Airport','T6':'Beenleigh – Ferny Grove','EX':'Exhibition specials'}
-# bus routes along the busways, as found by build_qld_patterns.py
-BWR=set()
-try:
-    BWR={L['k'] for L in json.load(open(BUSJSON))['B'] if L.get('bw')}
-except Exception as ex: print('no busway list',ex)
+# ---------- classify: the state's rules give each route a map tab, category, code and name ----------
 UNSURE=set()
+if CF.get('prep'): CF['prep'](os.path.dirname(OUT) or '.')
+AGN=dict(zip(a.agency_id,a.agency_name)) if len(a) else {}
+AREN=CF.get('agency',{})
+r['agency_name']=[AREN.get(x,x) for x in r.agency_name.fillna('')]
 def group(x):
-    rt=x.route_type; c=str(x.route_short_name); ln=str(x.route_long_name)
-    if rt=='3':
-        if re.search('train replacement',ln,re.I): k='Train replacement'
-        elif c in ('M1','M2'): k='Brisbane Metro'
-        elif c in BWR: k='Busway route'
-        elif re.match(r'^N\d',c): k='NightLink'
-        else: k='Regular bus'
-        return ('bus',k,c,ln,x.route_id)
-    if rt=='2':
-        tc=TC[c][0] if c in TC else TCOL.get(str(x.route_color).upper(),c)
-        return ('train','City network',tc,TNAME.get(tc,tc),'')
-    if rt=='0': return ('lr','G:link',c,ln,'')
-    if rt=='4': return ('ferry','Bay islands' if c in ('F50','SMBI') else 'Brisbane River',c,ln,'')
+    raw=x.to_dict();raw={k:('' if (v is None or (isinstance(v,float) and v!=v)) else str(v)) for k,v in raw.items()}
+    c=CF['classify'](raw,AGN.get(raw.get('agency_id',''),raw.get('agency_name','')))
+    if not c or not c.get('map'): return None
+    tab,cat,code,name=c['map']
+    if tab=='bus': return ('bus',cat,code,name,x.route_id)
+    return (tab,cat,code or name,name,'')
 r['g']=r.apply(group,axis=1)
+r=r[r.g.notna()].copy()
 gm=dict(zip(r.route_id,r.g)); t=t[t.route_id.isin(gm)].copy()
 t['direction_id']=t.direction_id.fillna('0')
 t['g']=[gm[ri]+((d,) if gm[ri][0]=='bus' else ('',)) for ri,d in zip(t.route_id,t.direction_id)]
@@ -95,15 +84,27 @@ log('rail paths chosen')
 
 # ---------- stops ----------
 s=rd('stops.txt',usecols=['stop_id','stop_name','stop_lat','stop_lon','parent_station']).set_index('stop_id')
-st=pd.read_csv(zf.open('stop_times.txt'),encoding='utf-8-sig',usecols=['trip_id','stop_id','stop_sequence','pickup_type','drop_off_type','arrival_time','departure_time'],dtype=str)
-st=st[st.trip_id.isin(set(t.trip_id))]
-st=st[~((st.pickup_type=='1')&(st.drop_off_type=='1'))]
-st['q']=st.stop_sequence.astype(int); st['g']=st.trip_id.map(dict(zip(t.trip_id,t.g)))
+t=t.reset_index(drop=True);TIX={x:i for i,x in enumerate(t.trip_id)}
+GL=list(dict.fromkeys(t.g));GIX={g:i for i,g in enumerate(GL)};TG=np.array([GIX[g] for g in t.g],dtype=np.int32)
+SIDS=list(s.index);SIX={x:i for i,x in enumerate(SIDS)}
+TSET=set(TIX);parts=[]
+for ch in pd.read_csv(zf.open('stop_times.txt'),encoding='utf-8-sig',usecols=lambda c:c.strip() in ('trip_id','stop_id','stop_sequence','pickup_type','drop_off_type','arrival_time','departure_time'),dtype=str,chunksize=2000000):
+    ch.columns=[c.strip() for c in ch.columns]
+    for c in ('pickup_type','drop_off_type'):
+        if c not in ch: ch[c]=''
+    ch=ch[ch.trip_id.isin(TSET)]
+    ch=ch[~((ch.pickup_type=='1')&(ch.drop_off_type=='1'))]
+    tm=ch.departure_time.fillna(ch.arrival_time).fillna('0:0:0').str.split(':',expand=True)
+    parts.append(pd.DataFrame({'ti':ch.trip_id.map(TIX).astype('int32').values,'si0':ch.stop_id.map(SIX).fillna(-1).astype('int32').values,
+        'q':ch.stop_sequence.astype('int32').values,'m':(tm[0].astype(int)*60+tm[1].astype(int)).astype('int32').values}))
+st=pd.concat(parts,ignore_index=True);del parts
+st=st[st.si0>=0]
+st['gi']=TG[st.ti.values]
 mainshape={g:set(v[:NML.get(g,len(v))]) for g,v in want.items()}
-t['ismain']=[sh in mainshape.get(g,()) for sh,g in zip(t.shape_id,t.g)]
-st['main']=st.trip_id.map(dict(zip(t.trip_id,t.ismain))).fillna(False).astype(int)
-st['len']=st.trip_id.map(st.groupby('trip_id').size())
-st=st.sort_values(['g','main','len','trip_id','q'],ascending=[True,False,False,True,True])
+ISMAIN=np.array([sh in mainshape.get(g,()) for sh,g in zip(t.shape_id,t.g)],dtype=np.int8)
+st['main']=ISMAIN[st.ti.values]
+st['len']=st.ti.map(st.groupby('ti').size()).astype('int32')
+st=st.sort_values(['gi','main','len','ti','q'],ascending=[True,False,False,True,True])
 log('stop_times',len(st))
 S=[]; key={}; cache={}
 def sidx(sid,station):
@@ -117,14 +118,14 @@ def sidx(sid,station):
     if k not in key: key[k]=len(S); S.append(list(k))
     cache[ck]=key[k]; return key[k]
 SO={}; NM={}
-for g,sub in st.groupby('g',sort=False):
-    stn=g[0]!='bus'
-    allst=list(dict.fromkeys(sidx(x,stn) for x in sub.stop_id))
+for gi,sub in st.groupby('gi',sort=False):
+    g=GL[gi];stn=g[0]!='bus'
+    allst=list(dict.fromkeys(sidx(SIDS[x],stn) for x in sub.si0))
     m=sub[sub.main==1]
     if g[0]=='bus' and len(m):
-        first=m.trip_id.iloc[0]
-        mains=list(dict.fromkeys(sidx(x,stn) for x in m[m.trip_id==first].stop_id))
-        rest_main=[x for x in dict.fromkeys(sidx(y,stn) for y in m.stop_id) if x not in set(mains)]
+        first=m.ti.iloc[0]
+        mains=list(dict.fromkeys(sidx(SIDS[x],stn) for x in m[m.ti==first].si0))
+        rest_main=[x for x in dict.fromkeys(sidx(SIDS[y],stn) for y in m.si0) if x not in set(mains)]
         mains=mains+rest_main
         SO[g]=mains+[x for x in allst if x not in set(mains)]; NM[g]=len(mains)
     else: SO[g]=allst; NM[g]=len(allst)
@@ -246,16 +247,15 @@ def build_departures(outdir):
     SV=sorted(bits); SVI={x:i for i,x in enumerate(SV)}
     json.dump({'d0':D0.isoformat(),'n':ND,'v':[bits[x].decode() for x in SV]},open(outdir+'/data/dep/cal.json','w'),separators=(',',':'))
     EGI={g:i for i,g in enumerate(EG)}
-    tm=st.departure_time.fillna(st.arrival_time).fillna('0:0:0').str.split(':',expand=True).astype(int)
-    st['m']=tm[0]*60+tm[1]
-    st['si']=[sidx(x,g[0]!='bus') for x,g in zip(st.stop_id,st.g)]
-    tinfo=dict(zip(t.trip_id,zip(t.service_id,t.trip_headsign.fillna(''))))
+    BUSG=np.array([g[0]=='bus' for g in GL]);st['si']=[sidx(SIDS[x],not BUSG[gi]) for x,gi in zip(st.si0.values,st.gi.values)]
+    tinfo=list(zip(t.service_id,t.trip_headsign.fillna('')))
     files=0; total=0
-    for g,sub in st.groupby('g',sort=False):
+    for gi,sub in st.groupby('gi',sort=False):
+        g=GL[gi]
         if g not in EGI: continue
         o=SO[g]; pos={x:k for k,x in enumerate(o)}; H={}; rowsout=set()
-        for tid,ts in sub.sort_values(['trip_id','q']).groupby('trip_id',sort=False):
-            sv,hs=tinfo.get(tid,(None,''))
+        for tid,ts in sub.sort_values(['ti','q']).groupby('ti',sort=False):
+            sv,hs=tinfo[tid]
             if sv not in SVI: continue
             flat=[SVI[sv],H.setdefault(hs,len(H))]
             for x,m in zip(ts.si.values,ts.m.values): flat+= [pos[x],int(m)]
@@ -281,5 +281,26 @@ dump('net_rail',dict(L=sum((p['L'] for p in parts),[]),C=sum((p['C'] for p in pa
 build_departures(outdir)
 GRID=0.0005; dump('net_bus',net_for(lambda e:isb(e) and not issch(e)))
 dump('net_school',net_for(issch))
-html=open(sys.argv[3] if len(sys.argv)>3 else 'qld_map_template.html').read().replace('__FEED__',feed).replace('__VER__',dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M')).replace('__BUILT__',dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
+# ---------- the page: tabs and categories from what this state has ----------
+PAL=['#0072CE','#C9407F','#E2531F','#5B46B3','#00954C','#8A5B10','#16938C','#A3195B','#6D6A64','#D99A00']
+MC=CF.get('mapcolors',{});tabs={};pi=0
+for e in E:
+    tab,cat=e[0],e[4]
+    if cat not in tabs.setdefault(tab,{}):
+        if cat in MC: c_=MC[cat]
+        else: c_=PAL[pi%len(PAL)];pi+=1
+        tabs[tab][cat]=c_
+LBL={'bus':'Buses','train':'Trains','lr':CF.get('lrlabel','Trams'),'ferry':'Ferries'}
+HINT={'bus':'Routes sharing a road are merged into one line — tap it to see every route on that stretch. Tick routes in the list to show only those.',
+ 'train':'Tap a line to see every service on that track. Tick lines in the list to show only those.','lr':'Tap a line to see every service on it.','ferry':'Tap a route to see its services.'}
+MODESJ={t:{'label':LBL[t],'hint':CF.get('hints',{}).get(t,HINT[t]),'cats':[[c_,col_,0 if c_ in CF.get('mapoff',[]) else 1] for c_,col_ in tabs[t].items()],**({'byCat':True} if t=='ferry' else {})}
+        for t in ['bus','train','lr','ferry'] if t in tabs}
+if 'lr' in tabs and 'train' in MODESJ: MODESJ['train']['cats']+=[[c_,col_,1] for c_,col_ in tabs['lr'].items()]
+LRC=next(iter(tabs.get('lr',{})),'Light rail')
+rank={c_:i for i,c_ in enumerate(list(tabs.get('train',{}))+list(tabs.get('lr',{})))}
+html=open(TPL).read()
+for k_,v_ in {'__FEED__':feed,'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__BUILT__':dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+    '__STATE__':CF['name'],'__MAPMODES__':json.dumps(MODESJ,ensure_ascii=False),'__BUSPRI__':json.dumps(CF.get('buspri',list(tabs.get('bus',{}))),ensure_ascii=False),
+    '__VIEWC__':json.dumps(CF['view'][0]),'__VIEWZ__':str(CF['view'][1]),'__LIC__':CF['lic'],'__RANK__':json.dumps(rank,ensure_ascii=False),'__LRCAT__':LRC,
+    '__BOUNDS__':json.dumps(CF['bounds']),'__CITY__':json.dumps(CF['city']),'__SRC__':CF['src'],'__SK__':ST}.items(): html=html.replace(k_,v_)
 open(OUT,'w').write(html); log('wrote',OUT,collections.Counter((e[0]) for e in E))

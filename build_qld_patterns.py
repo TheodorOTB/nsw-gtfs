@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the Queensland (SEQ) stopping-pattern page from a Translink GTFS zip.
-Usage: python3 build_qld_patterns.py SEQ_GTFS.zip site/qld/index.html qld_patterns_template.html qld_tcodes.csv
+Usage: python3 build_qld_patterns.py SEQ_GTFS.zip site/qld/index.html state_patterns_template.html qld_tcodes.csv
 Writes site/qld/index.html and site/qld/data/patterns.json (trains, G:link, ferries) and site/qld/data/buses.json.
 Same approach as build_patterns.py (NSW); Queensland rules are kept here so the NSW build is untouched."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time, heapq, base64
@@ -8,7 +8,7 @@ T0=time.time()
 def log(*a): print(f'[{time.time()-T0:5.0f}s]',*a,flush=True)
 ZIP=sys.argv[1] if len(sys.argv)>1 else 'SEQ_GTFS.zip'
 OUT=sys.argv[2] if len(sys.argv)>2 else 'site/qld/index.html'
-TPL=sys.argv[3] if len(sys.argv)>3 else 'qld_patterns_template.html'
+TPL=sys.argv[3] if len(sys.argv)>3 else 'state_patterns_template.html'
 TCODES=sys.argv[4] if len(sys.argv)>4 else 'qld_tcodes.csv'
 zf=zipfile.ZipFile(ZIP)
 def rows(name): return csv.DictReader(io.TextIOWrapper(zf.open(name),encoding='utf-8-sig'))
@@ -387,7 +387,12 @@ for (m,code),runs in sorted(G.items(),key=lambda x:(x[0][0],num(x[0][1]),x[0][1]
             if x not in R or y not in R: continue
             lo,hi=sorted((R[x],R[y]))
             L['br'].append([nmb,dsc,sorted(i for i,s in enumerate(L['st']) if s in R and lo-1e-9<=R[s]<=hi+0.5)])
-    if m=='B': L['bw']=busways(runs)
+    if m=='B':
+        bw=busways(runs);repl=bool(re.search('train replacement',L['n'],re.I))
+        if bw and not repl: L['sg']=[['Via Busways',x] for x in bw]
+        L['og']='Train replacement' if repl else 'NightLink' if re.match(r'N\d',code) else 'Other routes'
+        L['c']={'M1':'#4E9A2E','M2':'#16938C'}.get(code,'#A3195B' if L.get('sg') else '#C9407F')
+    if m=='F': L['c']='#2A9BA3'
     RES[m].append(L);
     if m!='B' or len(RES['B'])%50==0: log(m,code,len(L['st']),'stops',len(L['p']),'patterns')
 
@@ -412,7 +417,8 @@ def pack(L):
 for m in RES:
     for L in RES[m]: pack(L)
 os.makedirs(os.path.join(os.path.dirname(OUT) or '.','data'),exist_ok=True)
-meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'busways':BUSWAY}
+meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[['T','Trains','#27855A'],['L','G:link','#D99A00'],['F','Ferries','#2A9BA3'],['B','Buses','#C9407F']],'rail':['T'],
+      'sections':{'B':[['Via Busways',"Routes that run along Brisbane's busways, calling at two or more busway stations on their regular trips."]]}}
 def dump(name,obj):
     p=os.path.join(os.path.dirname(OUT) or '.','data',name)
     json.dump(obj,open(p,'w'),separators=(',',':'),ensure_ascii=False); log('wrote',p,round(os.path.getsize(p)/1e6,1),'MB')
@@ -420,5 +426,10 @@ def dump(name,obj):
 dump('patterns.json',dict(meta,T=RES['T'],L=RES['L'],F=RES['F'],labels=LABS,days=DAYS))
 dump('buses.json',dict(B=RES['B']))
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
-html=open(TPL).read().replace('__VER__',dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M')).replace('__RANGE__',f"{f(FEED[0])} to {f(FEED[1])}")
+from site_regions import regions_html, CSS as RCSS, JS as RJS
+rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':'Queensland','__REGIONAL__':'South East Queensland',
+     '__EGA__':'Roma Street','__EGB__':'Nambour','__TZ__':'Australia/Brisbane','__SK__':'qld','__SRC__':'Translink','__LIC__':'Translink, Department of Transport and Main Roads (CC BY 4.0)',
+     '__MODESTXT__':'trains, G:link, ferries and buses','__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
+html=open(TPL).read()
+for a_,b_ in rep.items(): html=html.replace(a_,b_)
 open(OUT,'w').write(html); log('wrote',OUT)

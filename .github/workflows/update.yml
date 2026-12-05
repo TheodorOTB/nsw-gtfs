@@ -50,19 +50,11 @@ jobs:
         run: python3 build_map.py gtfs.zip site/map.html template.html
       - name: Build the stopping patterns page
         run: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
-      # Queensland: its own pages in site/qld (the Queensland tab). If it fails, the NSW site still deploys.
-      - name: Get the Queensland timetable
-        id: qldget
+      # The other states and territories, each in site/<state>/ (Queensland, Victoria, SA, WA, Tasmania, NT).
+      # A state that fails is left out; the NSW site still deploys.
+      - name: Build the other states
         continue-on-error: true
-        run: curl -sSfL --retry 3 -o SEQ_GTFS.zip "https://github.com/${{ github.repository }}/releases/download/latest/SEQ_GTFS.zip"
-      - name: Build the Queensland stopping patterns
-        if: steps.qldget.outcome == 'success'
-        continue-on-error: true
-        run: python3 build_qld_patterns.py SEQ_GTFS.zip site/qld/index.html qld_patterns_template.html qld_tcodes.csv
-      - name: Build the Queensland map
-        if: steps.qldget.outcome == 'success'
-        continue-on-error: true
-        run: python3 build_qld_map.py SEQ_GTFS.zip site/qld/map.html qld_map_template.html qld_tcodes.csv site/qld/data/buses.json
+        run: ./build_states.sh "https://github.com/${{ github.repository }}/releases/download/latest"
       - name: Keep old patterns.html links working
         run: printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > site/patterns.html
       - uses: actions/upload-pages-artifact@v4

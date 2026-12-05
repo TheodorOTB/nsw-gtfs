@@ -1,0 +1,26 @@
+name: Test-build the state pages (states branch)
+# Builds every state's pages exactly as the nightly job will, from the "states-data" release, and keeps the result
+# as a downloadable artifact. Nothing is deployed: the live site is not touched.
+on:
+  push:
+    branches: [states]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: pip install pandas numpy shapely
+      - name: Build the state pages
+        run: ./build_states.sh "https://github.com/${{ github.repository }}/releases/download/states-data"
+      - name: List what was built
+        run: du -sh site/* && ls site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: state-pages
+          path: site
+          retention-days: 7

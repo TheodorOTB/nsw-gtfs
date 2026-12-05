@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Queensland train, tram, ferry and bus stopping patterns and timetables</title>
+<title>__STATE__ stopping patterns and timetables</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -101,6 +101,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .jpf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .jpf label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);flex:0 1 220px}
 .jpf label.d{flex:0 0 auto}
+.jpf label.d select{max-width:min(320px,80vw)}
 .jpf input,.jpf select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;width:100%}
 .jpf button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
 .jpf #jpgo{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -167,35 +168,18 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 #bq{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;width:min(100%,340px);margin:0 0 12px}
 .bwtag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:4px;padding:0 4px;margin-left:4px;border:1px solid var(--rule);color:var(--muted)}
 
-/* state and territory picker: live sections are links, the rest open an under-construction page */
-.regions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding:2px}
-.regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
-.regions a:hover{border-color:var(--ink)}
-.regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
-.regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
-#uc{padding:10px 0 60px}
-#uc .tape{height:22px;border-radius:4px;background:repeating-linear-gradient(-45deg,#F2C200 0 18px,#1E2329 18px 36px)}
-#uc .sign{margin:22px 0;padding:34px 20px;text-align:center;border:3px solid #1E2329;border-radius:10px;background:#F2C200;color:#1E2329}
-#uc .sign b{display:block;font-size:clamp(28px,6vw,52px);font-weight:800;letter-spacing:.04em;line-height:1.05}
-#uc .sign span{display:block;margin-top:10px;font-size:18px;font-weight:600}
-#uc p{color:var(--muted);font-size:15px;max-width:60ch}
-body.uc-on main>*:not(.regions):not(#uc){display:none!important}
-body.uc-on{overflow:auto!important}
-</style></head><body><main>
-<nav class="regions" aria-label="State or territory"><a href="../index.html">New South Wales</a><a href="index.html" aria-current="page">Queensland</a><button type="button" class="soon" data-r="Victoria" title="Victoria: under construction">Victoria</button><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><button type="button" class="soon" data-r="South Australia" title="South Australia: under construction">South Australia</button><button type="button" class="soon" data-r="Western Australia" title="Western Australia: under construction">Western Australia</button><button type="button" class="soon" data-r="Tasmania" title="Tasmania: under construction">Tasmania</button><button type="button" class="soon" data-r="Northern Territory" title="Northern Territory: under construction">Northern Territory</button></nav>
-<section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
-<p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. New South Wales and Queensland are ready now: choose one above.</p></section>
-<h1>Queensland stopping patterns</h1>
-<p class="sub">Every stopping pattern on South East Queensland trains, G:link, ferries and buses in the Translink timetable feed for __RANGE__.</p>
+__REGIONCSS__</style></head><body><main>
+__REGIONS__<h1>__STATE__ stopping patterns</h1>
+<p class="sub">Every stopping pattern on __REGIONAL__ public transport (__MODESTXT__) in the __SRC__ timetable feed for __RANGE__.</p>
+<p class="sub" style="font-size:12.5px;margin-top:-16px">Timetable data: __LIC__.</p>
 <nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-map" data-t="map" aria-controls="tp-map">Network map</button></nav>
 <div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
 <form id="jpf" class="jpf" autocomplete="off">
-<label class="cb">From<input id="jpa" placeholder="e.g. Roma Street" required role="combobox" aria-autocomplete="list"></label>
+<label class="cb">From<input id="jpa" placeholder="e.g. __EGA__" required role="combobox" aria-autocomplete="list"></label>
 <button type="button" id="jpsw" aria-label="Swap stations" title="Swap stations">⇄</button>
-<label class="cb">To<input id="jpb" placeholder="e.g. Nambour" required role="combobox" aria-autocomplete="list"></label>
+<label class="cb">To<input id="jpb" placeholder="e.g. __EGB__" required role="combobox" aria-autocomplete="list"></label>
 <label class="d">Line<select id="jpln"><option value="">Any line</option></select></label>
 <label class="d">Days<select id="jpd"><option value="any">Any day</option><option value="wk">Weekdays</option><option value="5">Saturday</option><option value="6">Sunday</option><option value="date">On a date…</option></select></label>
 <label class="d" id="jpdl" hidden>Date<input type="date" id="jpdt"></label>
@@ -221,16 +205,17 @@ body.uc-on{overflow:auto!important}
 <p class="note">Each column is a distinct run. The top row shows the days it operates within the feed period. Times after midnight are shown on the 24-hour clock.</p>
 </section>
 </div>
-<div class="tp" id="tp-map" role="tabpanel" aria-labelledby="tb-map" hidden><iframe id="mapf" title="South East Queensland public transport network map"></iframe></div>
+<div class="tp" id="tp-map" role="tabpanel" aria-labelledby="tb-map" hidden><iframe id="mapf" title="__STATE__ public transport network map"></iframe></div>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
-// Translink line colours; the pale ones (T2, T5, G:link, ferries) a shade deeper so white numbers stay readable
-const COL={T1:'#27855A',T2:'#2E9FD0',T3:'#9B60A6',T4:'#4778B2',T5:'#D99A00',T6:'#D53E45',EX:'#6F818E',L1:'#D99A00',M1:'#4E9A2E',M2:'#16938C'};
-const FERRY='#2A9BA3',BUSWAY='#A3195B',BUS='#C9407F';
-const col=k=>COL[k]||BUS;
-// network letters: T trains, L G:link, F ferries, B buses
-const MODES=[['T','Trains'],['L','G:link'],['F','Ferries'],['B','Buses']],MK='TLFB';let ALL=null,mode='T',D=[];
+// networks, their colours and which of them are rail come with the data; line colours too, darkened where white
+// text on them would be hard to read
+const COL={};let MODES=[],MK='',RAILM=new Set();let ALL=null,mode='',D=[];
+const col=k=>COL[k]||'#3F7F86';
+function readable(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))return'#3F7F86';let n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;
+ const lum=(r,g,b)=>(0.2126*r+0.7152*g+0.0722*b)/255;let k=0;while(lum(r,g,b)>0.52&&k<12){r=Math.round(r*.9);g=Math.round(g*.9);b=Math.round(b*.9);k++;}
+ return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 const OUT={},IN={},THRU={};
 const RH=24,CW=34,HH=34,SH=28,NS='http://www.w3.org/2000/svg';
 let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,byRoute=false,showRare=false;
@@ -606,7 +591,7 @@ const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');
 const hm2=m=>hm(m)+(m>=1440?' +1':'');
 const niceDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 // where you left off, kept in this browser; storage can be blocked, so every use is guarded
-const SK='qld-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
+const SK='__SK__-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
 const gKey=g=>g.stops.join('>')+'|'+g.path.join('>'),pKey=(L,p)=>p[0].map(x=>L.st[x%1000]).join('>');
 function saveState(){if(!ALL)return;if(tab!=='map')TY[tab]=Math.round(scrollY);const L=D[cur];
 const st={tab,ty:TY,mode,line:L&&L.k,flip,rare:showRare,pages:pageSel,br:L&&L.br?[...brSel].map(i=>L.br[i]&&L.br[i][0]):[],pat:L&&sel>=0&&L.p[sel]?pKey(L,L.p[sel]):null,dir,
@@ -624,7 +609,7 @@ function jpInit(){const s=new Set();for(const m of MK)(ALL[m]||[]).forEach(L=>L.
 const ls=$('jpln');MODES.forEach(([m,lab])=>{const og=document.createElement('optgroup');og.label=lab;(ALL[m]||[]).forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.k+' '+L.n;og.appendChild(o);});ls.appendChild(og);});
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
-let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane'}).format(new Date());}catch(e){today=ALL.feed[0];}
+let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'__TZ__'}).format(new Date());}catch(e){today=ALL.feed[0];}
 dt.value=today<ALL.feed[0]?ALL.feed[0]:today>ALL.feed[1]?ALL.feed[1]:today;}
 DB=(ALL.days||[]).map(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;});
 const h=new URLSearchParams(location.hash.slice(1)||(SAVED&&SAVED.search)||'');if(h.get('line')&&lineOf(h.get('line')))ls.value=h.get('line');if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');ONW=h.get('onward')==='1';ONB=h.get('before')==='1';if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);
@@ -657,7 +642,7 @@ return out.concat(nodes.filter(n=>!out.includes(n)));}
 // every station a train runs through: lines only list their own stations, so fill gaps from the whole rail network
 let RG=null;const EXP=new Map();
 function railGraph(){if(RG)return RG;RG=new Map();const add=(a,b)=>{if(a===b)return;if(!RG.has(a))RG.set(a,new Set());if(!RG.has(b))RG.set(b,new Set());RG.get(a).add(b);RG.get(b).add(a);};
-for(const m of 'T')for(const L of ALL[m]||[])L.p.forEach(p=>{const f=p[4]||p[0];for(let i=1;i<f.length;i++)add(L.st[f[i-1]],L.st[f[i]]);});return RG;}
+for(const m of RAILM)for(const L of ALL[m]||[])L.p.forEach(p=>{const f=p[4]||p[0];for(let i=1;i<f.length;i++)add(L.st[f[i-1]],L.st[f[i]]);});return RG;}
 const km=(a,b)=>{const p=NXY[a],q=NXY[b];return p&&q?Math.hypot((p[0]-q[0])*111,(p[1]-q[1])*92):null;};
 // track the shortest-path guess gets wrong: Sydenham trains join the East Hills line past Wolli Creek station,
 // running through Tempe but not Wolli Creek (build_patterns.py keeps the same Sydenham–Turrella link)
@@ -674,7 +659,7 @@ const jcol=g=>col(g.line);
 // the whole course of a pattern in one direction, stations it runs through without stopping included
 const CRS=new Map();function course(L,p,d,m){const k=L.k+'|'+L.p.indexOf(p)+'|'+d;if(CRS.has(k))return CRS.get(k);
 let f=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);if(d)f=[...f].reverse();let n=f.map(i=>L.st[i%1000]);
-if(m==='T'){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.push(...fill(n[i-1],n[i]).slice(1));n=o;
+if(RAILM.has(m)){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.push(...fill(n[i-1],n[i]).slice(1));n=o;
  // a train between Tempe and Turrella that does not call at Wolli Creek is on the East Hills link, clear of the station
  const sn=new Set(p[0].map(i=>L.st[i%1000]));if(!sn.has('Wolli Creek'))n=n.filter((x,i)=>!(x==='Wolli Creek'&&[n[i-1],n[i+1]].sort().join()==='Tempe,Turrella'));}
 CRS.set(k,n);return n;}
@@ -691,7 +676,7 @@ const be=onw&&B!=='*'?ids.length-1:bj,bs=onb&&A!=='*'?0:bi,st=ids.slice(bs,be+1)
 const fp=d?[...fp0].reverse():fp0;let path=null;
 for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ids[bs])continue;const k1=fp.indexOf(ids[be],k0+1);if(k1<0)continue;const seg=fp.slice(k0,k1+1);let q=0;for(const x of seg)if(x===st[q])q++;if(q===st.length&&(!path||seg.length<path.length))path=seg;}
 if(!path)path=st;
-let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m==='T'){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
+let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(RAILM.has(m)){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
 if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
 const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
 g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]],orig:L.st[ids[0]],course:()=>course(L,p,d,m)});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
@@ -751,7 +736,7 @@ F.forEach(g=>{const P=g.path;for(let i=0;i<P.length;){if(used.has(P[i])){i++;con
 // a ferry only passes wharves its own route calls at: a wharf only another route uses (Balmain East for F3
 // expresses) is left off, so the diagram runs the express straight through the wharves it skips instead of
 // drawing it round a non-stop diversion
-const FL=new Set([...(ALL.F||[]),...(ALL.B||[]),...(ALL.L||[])].map(L=>L.k)),LS=new Map();F.forEach(g=>g.lines.forEach((_,l)=>{if(!LS.has(l))LS.set(l,new Set());g.stops.forEach(n=>LS.get(l).add(n));}));
+const FL=new Set(MODES.filter(x=>!RAILM.has(x[0])).flatMap(x=>(ALL[x[0]]||[]).map(L=>L.k))),LS=new Map();F.forEach(g=>g.lines.forEach((_,l)=>{if(!LS.has(l))LS.set(l,new Set());g.stops.forEach(n=>LS.get(l).add(n));}));
 F.forEach(g=>{const fer=[...g.lines.keys()].every(l=>FL.has(l)),own=new Set();if(fer)g.lines.forEach((_,l)=>LS.get(l).forEach(n=>own.add(n)));
  g.vpath=g.path.filter(n=>!hid.has(n)&&(!fer||own.has(n))).filter((x,i,a)=>i===0||x!==a[i-1]);g.fer=fer;});
 // and between two wharves it calls at, a ferry takes the course most services take between them, so an express
@@ -880,7 +865,7 @@ $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 // runs are stored as a start time plus a shared list of minutes between stops; stop lists and day labels are shared too
 function unpackAll(){const LAB=ALL.labels||[];for(const m of MK)for(const L of ALL[m]||[]){if(!L.I)continue;
  L.p.forEach(p=>{p[3]=p[3].map(r=>{const g=L.G[r[3]],tm=[r[2]];for(const x of g)tm.push(tm[tm.length-1]+x);return[r[0],L.I[r[1]],tm,LAB[r[4]],r[5]];});});delete L.I;delete L.G;
- if(!COL[L.k])COL[L.k]=m==='F'?FERRY:m==='B'?((L.bw||[]).length?BUSWAY:BUS):(L.c||BUS);}}
+ if(!COL[L.k])COL[L.k]=readable(L.c||(MODES.find(x=>x[0]===m)||[0,0,''])[2]);}}
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
 const TABS=['search','lines','map'],MAPSRC='map.html';let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
@@ -896,31 +881,35 @@ function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L
 const lab=document.createElement('span');lab.className='lab';lab.textContent='Branches';box.appendChild(lab);
 const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',brSel.size===0);all.onclick=()=>{brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
 L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]+'<small>'+b[1]+'</small>';bt.setAttribute('aria-pressed',brSel.has(i));bt.onclick=()=>{brSel.has(i)?brSel.delete(i):brSel.add(i);if(brSel.size===L.br.length)brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});}
-function chips(){ln.innerHTML='';if(mode==='B'){busChips();return;}D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span>'+L.n;b.setAttribute('aria-pressed',i===cur);
+function chips(){ln.innerHTML='';if(D.length>30||(ALL.sections&&ALL.sections[mode])){busChips();return;}D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span>'+L.n;b.setAttribute('aria-pressed',i===cur);
 b.onclick=()=>{cur=i;reset();[...ln.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i));brs();draw();};ln.appendChild(b);});}
 $('rare').onclick=()=>{showRare=!showRare;draw();};
-// buses: a dedicated Via Busways section, one group per busway (a route along two busways is in both), then the
-// other routes, folded away; route numbers only, with the name on hover and the chosen route named underneath
+// networks with many routes (buses above all): the state's own sections first (Via Busways, O-Bahn, SmartBus, by
+// town ...), each split into groups, then every other route, folded away; route numbers only, the name on hover,
+// and the chosen route named underneath
 let BQ='',BOPEN=false;
-const isRepl=L=>/train replacement/i.test(L.n),busKind=L=>isRepl(L)?'Train replacement':/^N\d/.test(L.k)?'NightLink':'Other routes';
-function busChips(){const L0=D[cur];
- const chip=(L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.textContent=L.k;b.title=L.n;b.setAttribute('aria-pressed',i===cur);b.dataset.i=i;
+function busChips(){const L0=D[cur],lab=(MODES.find(x=>x[0]===mode)||['','routes'])[1];
+ const chip=(L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.textContent=L.d||L.k;b.title=L.n;b.setAttribute('aria-pressed',i===cur);b.dataset.i=i;
  b.onclick=()=>{cur=i;reset();busChips();brs();draw();saveState();};return b;};
  const group=(par,title,ls)=>{if(title){const h=document.createElement('h4');h.textContent=title+' ('+ls.length+')';par.appendChild(h);}const box=document.createElement('div');box.className='bchips';ls.forEach(([L,i])=>box.appendChild(chip(L,i)));par.appendChild(box);};
  const had=document.activeElement&&document.activeElement.id==='bq',pos=had?document.activeElement.selectionStart:0;ln.innerHTML='';
  const q=BQ.trim().toLowerCase(),hit=L=>!q||L.k.toLowerCase()===q||L.k.toLowerCase().startsWith(q)||L.n.toLowerCase().includes(q);
- const inp=document.createElement('input');inp.id='bq';inp.type='search';inp.placeholder='Find a bus route by number or place…';inp.value=BQ;inp.setAttribute('aria-label','Find a bus route');
+ const inp=document.createElement('input');inp.id='bq';inp.type='search';inp.placeholder='Find a route by number or place…';inp.value=BQ;inp.setAttribute('aria-label','Find a route');
  inp.oninput=()=>{BQ=inp.value;busChips();};ln.appendChild(inp);
  const wrap=document.createElement('div');wrap.style.width='100%';ln.appendChild(wrap);
- const bw=document.createElement('section');bw.className='bsec';bw.innerHTML='<h3>Via Busways</h3><p>Routes that run along Brisbane\'s busways, calling at two or more busway stations on their regular trips. Hover over a number for the route\'s name.</p>';
- let any=false;Object.keys(ALL.busways||{}).forEach(name=>{const ls=D.map((L,i)=>[L,i]).filter(([L])=>(L.bw||[]).includes(name)&&!isRepl(L)&&hit(L));if(!ls.length)return;any=true;group(bw,name,ls);});
- if(!any){const p=document.createElement('p');p.textContent='No busway route matches “'+BQ.trim()+'”.';bw.appendChild(p);}wrap.appendChild(bw);
- const ot=D.map((L,i)=>[L,i]).filter(([L])=>(!(L.bw||[]).length||isRepl(L))&&hit(L));const sec=document.createElement('section');sec.className='bsec';
- const det=document.createElement('details');det.open=BOPEN||!!q||(L0&&(!(L0.bw||[]).length||isRepl(L0)));det.ontoggle=()=>{BOPEN=det.open;};
- det.innerHTML='<summary>Other buses ('+ot.length+')</summary>';['Other routes','NightLink','Train replacement'].forEach(k=>{const ls=ot.filter(([L])=>busKind(L)===k);if(ls.length)group(det,k,ls);});sec.appendChild(det);wrap.appendChild(sec);
- if(L0){const p=document.createElement('p');p.className='bsel';const bws=(L0.bw||[]).filter(()=>!isRepl(L0));p.innerHTML='<span class="code" style="background:'+col(L0.k)+'">'+esc(L0.k)+'</span><b>'+esc(L0.n)+'</b>'+(bws.length?' · via '+esc(bws.join(', ')):'');wrap.appendChild(p);}
+ const all=D.map((L,i)=>[L,i]),secs=(ALL.sections&&ALL.sections[mode])||[];let any=false,inSec=false;
+ secs.forEach(([title,desc])=>{const mine=all.filter(([L])=>(L.sg||[]).some(x=>x[0]===title));if(!mine.length)return;inSec=true;const ls=mine.filter(([L])=>hit(L));if(!ls.length)return;any=true;
+  const sec=document.createElement('section');sec.className='bsec';sec.innerHTML='<h3>'+esc(title)+'</h3>'+(desc?'<p>'+esc(desc)+(D.length>30?' Hover over a number for the route\'s name.':'')+'</p>':'');
+  const gs=[...new Set(ls.flatMap(([L])=>(L.sg||[]).filter(x=>x[0]===title).map(x=>x[1])))].sort((a,b)=>a.localeCompare(b));
+  gs.forEach(g=>group(sec,gs.length>1||g!==title?g:'',ls.filter(([L])=>(L.sg||[]).some(x=>x[0]===title&&x[1]===g))));wrap.appendChild(sec);});
+ if(inSec&&!any&&q){const p=document.createElement('p');p.className='meta';p.textContent='No route in the sections above matches “'+BQ.trim()+'”.';wrap.appendChild(p);}
+ const ot=all.filter(([L])=>!(L.sg||[]).length&&hit(L));
+ if(ot.length){const sec=document.createElement('section');sec.className='bsec';const det=document.createElement('details');det.open=!inSec||BOPEN||!!q||(L0&&!(L0.sg||[]).length);det.ontoggle=()=>{BOPEN=det.open;};
+  det.innerHTML='<summary>'+(inSec?'Other '+esc(lab.toLowerCase()):esc(lab))+' ('+ot.length+')</summary>';const ks=[...new Set(ot.map(([L])=>L.og||''))];
+  ks.forEach(k=>group(det,ks.length>1?(k||'Other routes'):'',ot.filter(([L])=>(L.og||'')===k)));sec.appendChild(det);wrap.appendChild(sec);}
+ if(L0){const p=document.createElement('p');p.className='bsel';const sg=[...new Set((L0.sg||[]).map(x=>x[1]))];p.innerHTML='<span class="code" style="background:'+col(L0.k)+'">'+esc(L0.k)+'</span><b>'+esc(L0.n)+'</b>'+(sg.length?' · '+esc(sg.join(', ')):'');wrap.appendChild(p);}
  if(had){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}}}
-Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=j;ALL.B=jb.B;unpackAll();D=ALL.T;md.innerHTML='';
+Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);mode=MODES[0][0];unpackAll();D=ALL[mode];md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});
@@ -931,9 +920,4 @@ setTab(location.hash&&new URLSearchParams(location.hash.slice(1)).get('from')?'s
 // back to the same spot on the page, once the drawings are in
 if(SAVED&&SAVED.ty)Object.assign(TY,SAVED.ty);if(SAVED&&!location.hash&&tab!=='map'&&TY[tab])requestAnimationFrame(()=>scrollTo(0,TY[tab]));}).catch(()=>{$('meta').textContent='Could not load the timetable data. Refresh to try again.';});
 </script>
-<script>{/* state picker: an under-construction page for the states not built yet; the current state's button takes you back */
-const ucOff=()=>{document.body.classList.remove('uc-on');document.getElementById('uc').hidden=true;document.querySelectorAll('.regions .soon').forEach(b=>b.setAttribute('aria-pressed','false'));if(typeof setTab==='function'&&typeof tab!=='undefined')setTab(tab);};
-document.querySelectorAll('.regions .soon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.regions .soon').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
- document.getElementById('ucn').textContent=b.dataset.r;document.getElementById('ucn2').textContent=b.dataset.r;document.getElementById('uc').hidden=false;document.body.classList.add('uc-on');document.body.classList.remove('maptab');scrollTo(0,0);});
-const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};}</script>
-</body></html>
+__REGIONJS__</body></html>

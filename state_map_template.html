@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>South East Queensland Public Transport Map</title>
+<title>__STATE__ Public Transport Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -54,7 +54,7 @@ input[type=search]{flex:1}select{flex:1;max-width:50%}
 @media (max-width:720px){#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:55%;border-radius:16px 16px 0 0}#panel.min{height:auto}#panel.min #list,#panel.min #count,#panel.min .types,#panel.min .row,#panel.min #hint,#panel.min .btns .x{display:none}#tog{display:inline-block}}
 </style></head><body>
 <div id="map"></div><div id="loading" style="display:none;position:absolute;z-index:1100;top:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13px Archivo,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.15)">Loading…</div>
-<aside id="panel"><header><h1>South East Queensland public transport map</h1><div id="feedd" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
+<aside id="panel"><header><h1>__STATE__ public transport map</h1><div id="feedd" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
 <a href="./" id="toPatterns" style="display:inline-block;margin-top:6px;font:700 12px Archivo,sans-serif;color:var(--ink)">Stopping patterns &amp; timetables →</a><script>/* inside the Network map tab the tabs already link back */if(window.top!==window.self)document.getElementById("toPatterns").style.display="none";</script>
 <div class="tabs" id="tabs"></div>
 <p id="hint"></p>
@@ -65,17 +65,9 @@ input[type=search]{flex:1}select{flex:1;max-width:50%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const FEED='__FEED__',VER='__VER__',BUILT='__BUILT__';
-const MODES={
- bus:{label:'Buses',hint:'Routes sharing a road are merged into one line — tap it to see every route on that stretch. Busway routes are the ones running along Brisbane\'s busways. Tick routes in the list to show only those.',
-  cats:[['Brisbane Metro','#4E9A2E',1],['Busway route','#A3195B',1],['Regular bus','#C9407F',1],['NightLink','#5b46b3',1],['Train replacement','#e2531f',1]]},
- train:{label:'Trains',hint:'Queensland Rail City network (T1 to T6) plus G:link. Tap a line to see every service on that track. Tick lines in the list to show only those.',
-  cats:[['City network','#27855A',1],['G:link','#D99A00',1]]},
- lr:{label:'G:link',hint:'Gold Coast light rail. Tap the line to see every service on it.',
-  cats:[['G:link','#D99A00',1]]},
- ferry:{label:'Ferries',hint:'CityCat, CityHopper and cross-river ferries on the Brisbane River, and the Bay islands ferries.',byCat:true,
-  cats:[['Brisbane River','#2A9BA3',1],['Bay islands','#1f78b4',1]]}};
+const MODES=__MAPMODES__;
 const PAYTXT={};
-const BUSPRI=['Train replacement','Brisbane Metro','Busway route','NightLink','Regular bus'];
+const BUSPRI=__BUSPRI__;
 const catCol={};Object.values(MODES).forEach(m=>m.cats.forEach(c=>catCol[c[0]]=c[1]));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function dec(s){let i=0,la=0,lo=0,o=[];while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([la/1e5,lo/1e5])}return o}
@@ -94,11 +86,11 @@ async function ensure(name){if(loaded[name])return loaded[name];loaded[name]=(as
  busy(false)})();return loaded[name]}
 function colOf(e){return e.m==='bus'||MODES[e.m].byCat?catCol[e.k]:(e.col&&e.col!=='#777777'?e.col:catCol[e.k])}
 function inTab(e,t){return e.m===t||(t==='train'&&e.m==='lr')}
-function catIn(e,t){return t==='train'&&e.m==='lr'?'G:link':e.k}
+function catIn(e,t){return t==='train'&&e.m==='lr'?'__LRCAT__':e.k}
 const on={};Object.entries(MODES).forEach(([m,M])=>{on[m]={};M.cats.forEach(c=>on[m][c[0]]=!!c[2])});
 // ---------- map ----------
-const map=L.map('map',{preferCanvas:true,zoomControl:false,minZoom:5,maxZoom:18}).setView([-27.5,153.0],10);
-L.control.zoom({position:'topright'}).addTo(map);map.attributionControl.setPrefix('').addAttribution('Routes &amp; stops: Translink, Queensland Government open data');
+const map=L.map('map',{preferCanvas:true,zoomControl:false,minZoom:5,maxZoom:18}).setView(__VIEWC__,__VIEWZ__);
+L.control.zoom({position:'topright'}).addTo(map);map.attributionControl.setPrefix('').addAttribution('Routes &amp; stops: __LIC__');
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const BASE={'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}),
  'Streets (Esri)':L.tileLayer(ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}),
@@ -120,7 +112,7 @@ function wOf(n,rail){const b=rail?3.4:2.2;return n<=1?b:n<=3?b+1:n<=6?b+2:b+3}
 function segVis(){for(const nm of ['bus','school','rail']){const segs=NETS[nm];if(!segs)continue;for(const sg of segs){const v=sg.ids.filter(i=>vis.has(i));sg.v=v.length?v:null;
   if(sg.v){if(tab==='bus'){let best=99;v.forEach(i=>{const p=BUSPRI.indexOf(E[i].k);if(p<best){best=p;sg.col=catCol[E[i].k]}})}else{let bt=-1;v.forEach(i=>{if(E[i].t>bt){bt=E[i].t;sg.col=colOf(E[i])}})}
    sg.w=wOf(new Set(v.map(i=>E[i].rid)).size,tab!=='bus')}}}}
-const RANK=e=>({'City network':0,'G:link':1}[e.k]??4)*1000+(parseInt(e.c.replace(/\D/g,''))||0);
+const RANK=e=>(__RANK__[e.k]??9)*1000+(parseInt(e.c.replace(/\D/g,''))||0);
 function railLines(sg){const by=new Map();sg.v.forEach(i=>{const e=E[i];const k=colOf(e);if(!by.has(k)||RANK(e)<RANK(by.get(k)))by.set(k,e)});return [...by.values()].sort((a,b)=>RANK(a)-RANK(b)||a.c.localeCompare(b.c))}
 function offsetLine(ll,px){const P=ll.map(p=>map.latLngToLayerPoint(p));const out=[];
  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let dx=b.x-a.x,dy=b.y-a.y;const L2=Math.hypot(dx,dy)||1;
@@ -231,7 +223,7 @@ async function setTab(m,quiet){tab=m;clearSel();q.value='';[...tabsEl.children].
  M.cats.forEach(([c,col])=>{if(!cnt[c])return;const l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${on[m][c]?'checked':''}><span class="sw" style="background:${col};border-color:${col}"></span>${c} <small>${cnt[c].toLocaleString()}</small>`;
   l.querySelector('input').onchange=async ev=>{on[m][c]=ev.target.checked;if(ev.target.checked)await Promise.all(filesFor(m).map(ensure));refresh()};tbox.appendChild(l)});
  sel.style.display=M.net?'':'none';sel.innerHTML='<option value="">All networks</option>';if(M.net)[...new Set(E.filter(e=>e&&e.m===m).map(e=>e.net))].sort().forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});
- refresh();if(!quiet){if(m!=='ferry')map.fitBounds([[-28.25,152.6],[-26.15,153.55]],{paddingTopLeft:[innerWidth<=720?10:360,10],paddingBottomRight:[10,innerWidth<=720?Math.round(innerHeight*.55):10]});else fitTo(L.latLngBounds([[-27.56,152.98],[-27.42,153.2]]))}}
+ refresh();if(!quiet){if(m!=='ferry')map.fitBounds(__BOUNDS__,{paddingTopLeft:[innerWidth<=720?10:360,10],paddingBottomRight:[10,innerWidth<=720?Math.round(innerHeight*.55):10]});else fitTo(L.latLngBounds(__CITY__))}}
 function applyVis(){const ph=pickedHere();vis=new Set((ph.length?ph:cur).map(e=>e.id));segVis();drawNet();
  const bar=document.getElementById('pickbar');if(ph.length){const u=[...new Set(ph.map(e=>e.c))];bar.style.display='flex';document.getElementById('picktxt').textContent=`Showing only ${u.length===1?u[0]:u.slice(0,-1).join(', ')+' & '+u[u.length-1]}`}else bar.style.display='none'}
 function refresh(){if(selE)clearSel();const s=q.value.trim().toLowerCase(),nt=sel.value,toks=s.split(/\s+/).filter(Boolean);
@@ -252,10 +244,10 @@ document.getElementById('clr').onclick=()=>{q.value='';sel.value='';clearSel();r
 const P=document.getElementById('panel'),T=document.getElementById('tog');T.onclick=()=>{P.classList.toggle('min');T.textContent=P.classList.contains('min')?'Show panel':'Hide panel'};
 function ago(ms){const m=Math.round(ms/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr'+(h>1?'s':'')+' ago';const d=Math.floor(h/24);return d+' day'+(d>1?'s':'')+' ago'}
 function clock(){const b=new Date(BUILT);const f=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
- document.getElementById('feedd').innerHTML=`🕒 Updated <b>${f.format(b)}</b> (${ago(Date.now()-b)}) · timetable from Translink`}
+ document.getElementById('feedd').innerHTML=`🕒 Updated <b>${f.format(b)}</b> (${ago(Date.now()-b)}) · timetable from __SRC__`}
 clock();setInterval(clock,60000);
 // ---------- remember where you left off (this browser only; storage can be blocked, so every use is guarded) ----------
-const MK='qld-map:last';let MS=null;try{MS=JSON.parse(localStorage.getItem(MK)||'null')}catch(e){}
+const MK='__SK__-map:last';let MS=null;try{MS=JSON.parse(localStorage.getItem(MK)||'null')}catch(e){}
 let restoring=!!MS;
 function saveMap(){if(restoring)return;let base=null;map.eachLayer(l=>{for(const k in BASE)if(BASE[k]===l)base=k});const c=map.getCenter();
  const st={tab,c:[+c.lat.toFixed(5),+c.lng.toFixed(5)],z:map.getZoom(),q:q.value,net:sel.value,on,picked:[...picked],base,min:P.classList.contains('min'),rid:selE?selE.rid:null};
