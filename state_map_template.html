@@ -90,7 +90,7 @@ function catIn(e,t){return t==='train'&&e.m==='lr'?'__LRCAT__':e.k}
 const on={};Object.entries(MODES).forEach(([m,M])=>{on[m]={};M.cats.forEach(c=>on[m][c[0]]=!!c[2])});
 // ---------- map ----------
 const map=L.map('map',{preferCanvas:true,zoomControl:false,minZoom:5,maxZoom:18}).setView(__VIEWC__,__VIEWZ__);
-L.control.zoom({position:'topright'}).addTo(map);map.attributionControl.setPrefix('').addAttribution('Routes &amp; stops: __LIC__');
+L.control.zoom({position:'topright'}).addTo(map);map.attributionControl.setPrefix('');
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const BASE={'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}),
  'Streets (Esri)':L.tileLayer(ESRI+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'}),
@@ -244,7 +244,7 @@ document.getElementById('clr').onclick=()=>{q.value='';sel.value='';clearSel();r
 const P=document.getElementById('panel'),T=document.getElementById('tog');T.onclick=()=>{P.classList.toggle('min');T.textContent=P.classList.contains('min')?'Show panel':'Hide panel'};
 function ago(ms){const m=Math.round(ms/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' hr'+(h>1?'s':'')+' ago';const d=Math.floor(h/24);return d+' day'+(d>1?'s':'')+' ago'}
 function clock(){const b=new Date(BUILT);const f=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
- document.getElementById('feedd').innerHTML=`🕒 Updated <b>${f.format(b)}</b> (${ago(Date.now()-b)}) · timetable from __SRC__`}
+ document.getElementById('feedd').innerHTML=`🕒 Updated <b>${f.format(b)}</b> (${ago(Date.now()-b)})`}
 clock();setInterval(clock,60000);
 // ---------- remember where you left off (this browser only; storage can be blocked, so every use is guarded) ----------
 const MK='__SK__-map:last';let MS=null;try{MS=JSON.parse(localStorage.getItem(MK)||'null')}catch(e){}

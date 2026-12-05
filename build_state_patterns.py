@@ -405,8 +405,8 @@ dump('buses.json',{m:RES[m] for m in big})
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
 LIVE=[l for m,l,_ in C['modes'] if RES.get(m)]
 SRC=C['src'] if C['src'].startswith('the ') else 'the '+C['src']
-SUB=(f"Every stopping pattern on {C['region']} public transport ({', '.join(LIVE)}) in {SRC} timetable feed for {f(FEED[0])} to {f(FEED[1])}. Buses are on the network map." if LIVE else
-     f"{C['name']} has no train, tram or ferry services in {SRC} timetable feed, only buses, so this section has the network map only.")
+SUB=(f"Every stopping pattern on {C['region']} public transport ({', '.join(LIVE)}) in the timetable for {f(FEED[0])} to {f(FEED[1])}. Buses are on the network map." if LIVE else
+     f"{C['name']} has no train, tram or ferry services in its timetable, only buses, so this section has the network map only.")
 rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE__':f"{f(FEED[0])} to {f(FEED[1])}",'__STATE__':C['name'],'__REGIONAL__':C['region'],
      '__EGA__':C['ega'],'__EGB__':C['egb'],'__TZ__':C['tz'],'__SK__':ST,'__SRC__':C['src'],'__LIC__':C['lic'],'__SUB__':SUB,
      '__REGIONS__':regions_html(ST),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}

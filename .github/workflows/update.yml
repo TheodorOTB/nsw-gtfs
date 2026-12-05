@@ -55,6 +55,8 @@ jobs:
       - name: Build the other states
         continue-on-error: true
         run: ./build_states.sh "https://github.com/${{ github.repository }}/releases/download/latest"
+      - name: Build the credits page
+        run: python3 build_credits.py site/credits.html
       - name: Keep old patterns.html links working
         run: printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > site/patterns.html
       - uses: actions/upload-pages-artifact@v4

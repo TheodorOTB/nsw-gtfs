@@ -14,6 +14,8 @@ CSS='''/* state and territory picker: live sections are links, the rest open an 
 .regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
 .regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
+.regions .credits{margin-left:auto;border-color:transparent;color:var(--muted);font-weight:600}
+.regions .credits:hover{color:var(--ink);border-color:var(--rule)}
 #uc{padding:10px 0 60px}
 #uc .tape{height:22px;border-radius:4px;background:repeating-linear-gradient(-45deg,#F2C200 0 18px,#1E2329 18px 36px)}
 #uc .sign{margin:22px 0;padding:34px 20px;text-align:center;border:3px solid #1E2329;border-radius:10px;background:#F2C200;color:#1E2329}
@@ -32,6 +34,8 @@ const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.oncl
 def regions_html(here):
     items=''.join(f'<a href="{href(here,k)}"'+(' aria-current="page"' if k==here else '')+f'>{n}</a>' if k in LIVE else
                   f'<button type="button" class="soon" data-r="{n}" title="{n}: under construction">{n}</button>' for k,n in STATES)
+    cr='credits.html' if here=='nsw' else '../credits.html'
+    items+=f'<a class="credits" href="{cr}">Credits</a>'
     return (f'<nav class="regions" aria-label="State or territory">{items}</nav>\n'
             '<section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>\n'
             '<p>Stopping patterns and timetables for <span id="ucn2"></span> aren\'t built yet. Choose another state or territory above.</p></section>\n')

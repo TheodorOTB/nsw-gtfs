@@ -162,6 +162,8 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
 .regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
+.regions .credits{margin-left:auto;border-color:transparent;color:var(--muted);font-weight:600}
+.regions .credits:hover{color:var(--ink);border-color:var(--rule)}
 #uc{padding:10px 0 60px}
 #uc .tape{height:22px;border-radius:4px;background:repeating-linear-gradient(-45deg,#F2C200 0 18px,#1E2329 18px 36px)}
 #uc .sign{margin:22px 0;padding:34px 20px;text-align:center;border:3px solid #1E2329;border-radius:10px;background:#F2C200;color:#1E2329}
@@ -184,7 +186,7 @@ body.uc-on{overflow:auto!important}
 .cbo.grp:hover{background:none}
 .cbo.cur{font-weight:700}
 </style></head><body><main>
-<nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button></nav>
+<nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><a class="credits" href="credits.html">Credits</a></nav>
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>
 <h1>NSW stopping patterns</h1>
