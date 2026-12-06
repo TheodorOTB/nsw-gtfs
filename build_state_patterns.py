@@ -150,8 +150,8 @@ for tid,b in it: flush(tid,b)
 log('distinct runs',len(RUN))
 # Joined here so a journey across the hand-over finds it as one direct train (the page's run-through list, X), and
 # so a line's diagram can say what its trains continue as. A train that carries on round the City Loop and back out
-# past stations it has already called at only counts up to the station before it doubles back; one that turns
-# straight back the way it came is a new service, not a run-through.
+# past stations it has already called at (Craigieburn > Loop > Flinders Street > North Melbourne > Upfield) counts
+# all the way.
 XR=collections.defaultdict(dict);NX=collections.defaultdict(dict);PV=collections.defaultdict(dict);HO=set()
 for a,b in LINK:
     if a not in TSEQ or b not in TSEQ: continue
@@ -163,10 +163,9 @@ for a,b in LINK:
     via=A[-1][0];HO.add(via)
     if ka!=kb:
         for D,key,code in ((NX,(ka,da,A),kb[1]),(PV,(kb,db,B),ka[1])): D[key][code+'|'+via]=D[key].get(code+'|'+via,0)+len(common)
-    seen={n for n,_ in A};tail=[]
-    for x in B[1:]:
-        if x[0] in seen: break
-        tail.append(x);seen.add(x[0])
+    # a train that turns straight back the way it came is a new service, not a run-through
+    if len(A)>1 and len(B)>1 and B[1][0]==A[-2][0]: continue
+    tail=B[1:]
     if not tail: continue
     names=tuple(n for n,_ in A)+tuple(n for n,_ in tail)
     tm=tuple(m for _,m in A[:-1])+(B[0][1],)+tuple(m for _,m in tail)

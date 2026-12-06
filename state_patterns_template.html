@@ -716,6 +716,9 @@ const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
 // are either side of the hand-over; a search that stays on one side already finds the trip itself
 if(!(A==='*'&&B==='*')&&jpModes().includes('T'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
  const ia=A==='*'?0:N.indexOf(A),ib=B==='*'?N.length-1:N.lastIndexOf(B);if(ia<0||ib<0||!(ia<J&&ib>J))continue;
+ // a train that comes back round (Melbourne's City Loop) is only a run-through for stations on one side each: from a station it
+ // passes again after the hand-over, or to one it already passed before it, the trip on that side is the real service
+ if((A!=='*'&&N.indexOf(A,J+1)>=0)||(B!=='*'&&N.slice(0,J).includes(B)))continue;
  const bi=ia,bj=ib,be=onw&&B!=='*'?N.length-1:bj,bs=onb&&A!=='*'?0:bi;
  X.r.forEach(([t0,gi,lab,dk])=>{const tm=[t0];X.g[gi].forEach(x=>tm.push(tm[tm.length-1]+x));if(!onDay([0,null,tm,lab,dk],day,date))return;
   const sn=N.slice(bs,be+1),ts=tm.slice(bi,bj+1);let pn=[sn[0]];for(let i=1;i<sn.length;i++)if(sn[i]!==sn[i-1])pn.push(...fill(sn[i-1],sn[i]).slice(1));
