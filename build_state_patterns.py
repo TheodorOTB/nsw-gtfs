@@ -102,6 +102,13 @@ def regular(ds):
     wk=sorted({(d-dt.date(2000,1,3)).days//7 for d in ds})
     return any(b==a+1 for a,b in zip(wk,wk[1:]))
 
+# ---------- in-seat transfers: one train the feed splits into two trips (Victoria: at Flinders Street and Town Hall) ----------
+LINK=[]
+for r in rows('transfers.txt'):
+    a,b=r.get('from_trip_id',''),r.get('to_trip_id','')
+    if r.get('transfer_type')=='4' and a in trips and b in trips: LINK.append((a,b))
+INSEAT={t for x in LINK for t in x};TSEQ={}
+log('in-seat transfers',len(LINK))
 # ---------- stop times: one entry per distinct trip, with every day it runs ----------
 def mins(t): h,m,_=t.split(':'); return int(h)*60+int(m)
 cur=None;buf=[]
@@ -114,6 +121,7 @@ def flush(tid,buf):
     if len(seq)<2: return
     k=(c['m'],c['k'])
     RUN[(k,t.get('direction_id') or '',seq)]|=days(t['service_id'])
+    if tid in INSEAT: TSEQ[tid]=(k,t.get('direction_id') or '',seq)
     HS[(k,t.get('direction_id') or '')][t.get('trip_headsign','').strip()]+=1
 # stop_times is usually grouped by trip, which lets it be read in one pass; a feed that is not grouped is gathered first
 def stream():
@@ -140,6 +148,31 @@ if split:
 else: it=((t,b) for t,b in stream() if t in trips)
 for tid,b in it: flush(tid,b)
 log('distinct runs',len(RUN))
+# Joined here so a journey across the hand-over finds it as one direct train (the page's run-through list, X), and
+# so a line's diagram can say what its trains continue as. A train that carries on round the City Loop and back out
+# past stations it has already called at only counts up to the station before it doubles back; one that turns
+# straight back the way it came is a new service, not a run-through.
+XR=collections.defaultdict(dict);NX=collections.defaultdict(dict);PV=collections.defaultdict(dict);HO=set()
+for a,b in LINK:
+    if a not in TSEQ or b not in TSEQ: continue
+    ka,da,A=TSEQ[a];kb,db,B=TSEQ[b]
+    if ka[0] not in C.get('rail',[]) or kb[0] not in C.get('rail',[]) or A[-1][0]!=B[0][0]: continue
+    if not 0<=B[0][1]-A[-1][1]<=15: continue
+    common=days(trips[a]['service_id'])&days(trips[b]['service_id'])
+    if not common: continue
+    via=A[-1][0];HO.add(via)
+    if ka!=kb:
+        for D,key,code in ((NX,(ka,da,A),kb[1]),(PV,(kb,db,B),ka[1])): D[key][code+'|'+via]=D[key].get(code+'|'+via,0)+len(common)
+    seen={n for n,_ in A};tail=[]
+    for x in B[1:]:
+        if x[0] in seen: break
+        tail.append(x);seen.add(x[0])
+    if not tail: continue
+    names=tuple(n for n,_ in A)+tuple(n for n,_ in tail)
+    tm=tuple(m for _,m in A[:-1])+(B[0][1],)+tuple(m for _,m in tail)
+    k=(ka[1],kb[1],names,len(A)-1)
+    XR[k].setdefault('t',collections.defaultdict(set))[tm].update(common);XR[k].setdefault('dd',set()).update(common)
+log('hand-over stations',sorted(HO))
 # ---------- geography ----------
 LL={}
 for s,r in stn.items():
@@ -202,7 +235,7 @@ def order_of(paths):
     return out+[n for n in nodes if n not in out]
 
 # ---------- one line ----------
-def build(runs,phys,orient_of,gnb=None):
+def build(runs,phys,orient_of,gnb=None,hand=None):
     """runs: list of (direction_id, ((name,min),...), days). orient_of(names, direction_id) -> 0/1."""
     pats=collections.Counter()
     for d,seq,ds in runs: pats[tuple(x[0] for x in seq)]+=len(ds)
@@ -262,12 +295,16 @@ def build(runs,phys,orient_of,gnb=None):
         e['c'][o]+=len(ds); e.setdefault('dd',[set(),set()])[o].update(ds)
         if o==0 and e['path'] is None: e['path']=ids
         e['runs'].setdefault((o,tuple(ids),tuple(tm)),set()).update(ds)
+        if hand:
+            for D,h in zip(('nx','pv'),hand(d,seq)):
+                hx=e.setdefault(D,[{},{}])[o]
+                for q,v in (h or {}).items(): hx[q]=hx.get(q,0)+v
     pl=[]
     for e in Pt.values():
         if sum(e['c'])==0: continue
         path=e['path'] or list(reversed(next(iter(e['runs']))[1]))
         rr=sorted([[d,list(i),list(m_),s] for (d,i,m_),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
-        pl.append([path,e['c'][0],e['c'][1],rr,{'n':[{},{}],'p':[{},{}]},[regular(x) for x in e.get('dd',[set(),set()])]])
+        pl.append([path,e['c'][0],e['c'][1],rr,{'n':e.get('nx',[{},{}]),'p':e.get('pv',[{},{}])},[regular(x) for x in e.get('dd',[set(),set()])]])
     pl.sort(key=lambda p:-(p[1]+p[2]))
     nb=gnb if gnb is not None else trackgraph(phys,idx)
     def route(a,b):
@@ -355,7 +392,9 @@ for (m,code),runs in sorted(G.items(),key=lambda x:(MODES.index(x[0][0]),num(x[0
     if len(ds_)>=2 and '' not in ds_: h0,h1=hs(ds_[0]),hs(ds_[1])
     else: h0=h1=''
     phys=(RPHYS if m in RAILM else set())|physset({tuple(n for n,_ in seq) for _,seq,_ in runs})
-    L=build(runs,phys,ori,RAIL if m in RAILM else None)
+    L=build(runs,phys,ori,RAIL if m in RAILM else None,(lambda d,seq,K=(m,code):(NX.get((K,d,seq)),PV.get((K,d,seq)))) if NX or PV else None)
+    ho=[i for i,s in enumerate(L['st']) if s in HO]
+    if ho and m in RAILM: L['ho']=ho
     if not h0 or not h1:
         P=L['p'][0][0];h0=L['st'][P[-1]];h1=L['st'][P[0]]
     col=next((r['route_color'] for k,_ in rr for r in [routes[k]] if r.get('route_color')),'')
@@ -397,6 +436,15 @@ for m in RES:
 OD=os.path.join(os.path.dirname(OUT) or '.','data');os.makedirs(OD,exist_ok=True)
 def dump(name,obj):
     p=os.path.join(OD,name);json.dump(obj,open(p,'w'),separators=(',',':'),ensure_ascii=False);log('wrote',p,round(os.path.getsize(p)/1e6,1),'MB')
+def xpack(k,v):
+    gaps=[];out=[]
+    for tm,ds in sorted(v['t'].items(),key=lambda x:x[0][0]):
+        tm=list(tm);g=[b-a for a,b in zip(tm,tm[1:])]
+        if g not in gaps: gaps.append(g)
+        out.append([tm[0],gaps.index(g),label(ds),dkey(ds)])
+    return {'k':[k[0],k[1]],'st':list(k[2]),'j':k[3],'g':gaps,'r':out,'rg':regular(v['dd'])}
+RES['X']=[xpack(k,v) for k,v in XR.items()]
+log('run-through trains',sum(len(v['r']) for v in RES['X']),'in',len(XR),'stop sequences')
 big=[m for m in C.get('big',[]) if RES.get(m)]
 meta={'feed':[FEED[0].isoformat(),FEED[1].isoformat()],'modes':[[m,l,c] for m,l,c in C['modes'] if RES.get(m)],'rail':sorted(RAILM),
       'sections':{m:v for m,v in C.get('sections',{}).items()},'labels':LABS,'days':DAYS}

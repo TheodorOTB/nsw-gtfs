@@ -4,7 +4,7 @@ Usage: python3 merge_gtfs.py OUT.zip IN.zip [IN2.zip ...]
 An input zip that holds other zips (Victoria: one google_transit.zip per folder) is opened folder by folder.
 Ids get a prefix per feed (the folder name, or the input's position) so two feeds can't clash."""
 import sys, io, csv, zipfile, collections
-IDS={'route_id','trip_id','service_id','shape_id','stop_id','parent_station','block_id','agency_id','from_stop_id','to_stop_id','zone_id','fare_id','level_id','pathway_id'}
+IDS={'route_id','trip_id','service_id','shape_id','stop_id','parent_station','block_id','agency_id','from_stop_id','to_stop_id','from_route_id','to_route_id','from_trip_id','to_trip_id','zone_id','fare_id','level_id','pathway_id'}
 out=sys.argv[1]; feeds=[]
 for n,p in enumerate(sys.argv[2:]):
     z=zipfile.ZipFile(p); inner=[x for x in z.namelist() if x.lower().endswith('.zip')]
