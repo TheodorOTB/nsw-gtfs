@@ -395,7 +395,7 @@ const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.ma
 const also=new Set();if(L.k==='T1'){const op=L.st.indexOf('Olympic Park');pool.forEach(j=>{if(op>=0&&(L.p[j][4]||L.p[j][0]).includes(op))also.add(j);});}if(['SCO','T4'].includes(L.k)){const uses=(j,nm)=>(L.p[j][4]||L.p[j][0]).some(i=>nm.includes(L.st[i]));for(const nm of [['Martin Place']]){const c2=pool.filter(j=>uses(j,nm)).sort((a,b)=>cnt(b)-cnt(a));if(c2.length)also.add(c2[0]);}}
 const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>Q.showRare||regD(j)||j===Q.sel||also.has(j));
 const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(Q.showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',Q.showRare&&rareN>0);
-const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),n:p[1+o]};}).filter(s=>s.path.length>1);
+const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),sx:p[0].some(x=>x>=1000),n:p[1+o]};}).filter(s=>s.path.length>1);
 // leave out stations none of the drawn patterns stop at, so there are no blank gaps
 // (journey diagrams have already left out what they should: a stretch that is another route keeps its stations)
 if(L.k!=='JP'){const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
@@ -549,7 +549,7 @@ const seg0=(a,b,dash,c)=>{if(b>a)el('path',{d:roundPath(s.line.slice(a,b+1)),fil
 const seg=(a,b,dash)=>{if(cs>a&&cs<b){seg0(a,cs,dash,s.col);seg0(cs,b,dash,s.col2);}else seg0(a,b,dash,cs>=0&&a>=cs?s.col2:s.col);};
 seg(0,lo,true);seg(lo,hi,false);seg(hi,last,true);
 
-s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
+s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!(s.sx?[n,n-2000,n-3000].some(x=>s.stops.has(x)):s.stops.has(n%1000)))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
 // pattern number at each end
 const ends=[[s.line[0],s.line[1],-1],[s.line[s.line.length-1],s.line[s.line.length-2],1]];
 ends.forEach(([p,q,e])=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l,ct=e>0?s.cont:s.from,far=ct?CSTUB+10:15,cx=p[0]+ux*far,cy=p[1]+uy*far,w=s.no>9?17:13;
@@ -830,7 +830,12 @@ $('jpdia').style.minHeight=d+'px';$('jplg').style.minHeight=l+'px';}catch(e){$('
 jpTable(F);}
 function jpDia(F,pick){const {G}=JR,body=$('jpbody');body.innerHTML='<div id="jpdw"><div id="jpdia"></div><div id="jplg"></div></div>';
 const rowsN=orderOf(F.map(g=>g.vpath)),ix=new Map(rowsN.map((n,i)=>[n,i]));
-const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n=>ix.get(n)),g.runs.length,0,[],g.vpath.map(n=>ix.get(n)),undefined,[g.reg,g.reg]])};
+// a train that passes a station twice (Melbourne: in round the City Loop and back out past North Melbourne) gets a copy
+// of the station for each pass (id + 1000), so it is drawn all the way rather than cut where it doubles back. The pass on
+// the side the search is from keeps the station itself, so it lines up with the trains that only pass once
+const vids=P=>{const tot={},c={};P.forEach(n=>tot[n]=(tot[n]||0)+1);return P.map(n=>{const k=c[n]=(c[n]||0)+1;return ix.get(n)+1000*(JR.A==='*'?tot[n]-k:k-1);});};
+const sids=(S0,P,V)=>{let q=0;return S0.map(n=>{while(q<P.length&&P[q]!==n)q++;return q<P.length?V[q++]:ix.get(n);});};
+const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>{const V=vids(g.vpath);return[sids(g.stops,g.vpath,V),g.runs.length,0,[],V,undefined,[g.reg,g.reg]];})};
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
 colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,splitOf:j=>{const g=F[j];if(!g.runs.length||!g.runs.every(r=>r.k2))return null;const top=f=>{const c=new Map();g.runs.forEach(r=>c.set(f(r),(c.get(f(r))||0)+1));return[...c].sort((a,b)=>b[1]-a[1])[0][0];};
  const via=top(r=>r.via),occ=top(r=>r.jocc);return ix.has(via)?{id:ix.get(via),occ,c1:col(top(r=>r.k)),c2:col(top(r=>r.k2))}:null;},from:j=>F[j].fromTxt,after:JR.onw?ix.get(JR.B):null,before:JR.onb?ix.get(JR.A):null,
