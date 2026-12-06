@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Australian public transport map</title>
+<title>Network map · Australian Transport Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -58,7 +58,7 @@ input[type=search]{flex:1}select{flex:1;max-width:50%}
 @media (max-width:720px){#panel{left:0;right:0;top:auto;bottom:0;width:auto;height:55%;border-radius:16px 16px 0 0}#panel.min{height:auto}#panel.min #list,#panel.min #count,#panel.min .types,#panel.min .row,#panel.min #hint,#panel.min .btns .x{display:none}#tog{display:inline-block}}
 </style></head><body>
 <div id="map"></div><div id="loading" style="display:none;position:absolute;z-index:1100;top:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13px Archivo,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.15)">Loading…</div>
-<aside id="panel"><header><h1>Australian public transport map</h1><div id="feedd" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
+<aside id="panel"><header><a href="index.html" style="font:800 11px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none">Australian Transport Explorer</a><h1>Network map</h1><div id="feedd" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
 <a href="index.html" id="toPatterns" style="display:inline-block;margin-top:6px;font:700 12px Archivo,sans-serif;color:var(--ink)">← Stopping patterns &amp; timetables</a><script>/* inside the Network map tab the tabs already link back */if(window.top!==window.self)document.getElementById("toPatterns").style.display="none";</script>
 <div class="stabs" id="stabs" role="tablist" aria-label="State or territory"></div>
 <div class="tabs" id="tabs"></div>

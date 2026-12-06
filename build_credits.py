@@ -48,7 +48,7 @@ for title, rows in CREDITS:
 html = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Credits</title>
+<title>Credits · Australian Transport Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,7 @@ dd{{margin:0;font-size:14.5px;line-height:1.45}} dd.lic{{color:var(--muted);font
 @media (max-width:700px){{.cr{{grid-template-columns:1fr}}}}
 .note{{color:var(--muted);font-size:13.5px;margin-top:22px;max-width:75ch}}
 {RCSS}</style></head><body><main>
+<p class="brand"><a href="index.html">Australian Transport Explorer</a></p>
 <nav class="regions" aria-label="State or territory">{items}</nav>
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NSW rail and ferry stopping patterns and timetables</title>
+<title>NSW stopping patterns · Australian Transport Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -156,6 +156,7 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .cont{color:var(--muted)}
 
 /* state and territory picker: live sections are links, the rest open an under-construction page */
+.brand{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.brand a{color:var(--muted);text-decoration:none}.brand a:hover{color:var(--ink)}
 .regions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;padding:2px}
 .regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
 .regions a:hover{border-color:var(--ink)}
@@ -188,6 +189,7 @@ body.uc-on{overflow:auto!important}
 .cbo.grp:hover{background:none}
 .cbo.cur{font-weight:700}
 </style></head><body><main>
+<p class="brand"><a href="index.html">Australian Transport Explorer</a></p>
 <nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><a class="maplink" href="australia.html">Network map</a><a class="credits" href="credits.html">Credits</a></nav>
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>

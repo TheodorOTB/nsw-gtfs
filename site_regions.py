@@ -8,6 +8,7 @@ def href(frm,to):
     if frm=='nsw': return to+'/index.html'
     return '../index.html' if to=='nsw' else '../'+to+'/index.html'
 CSS='''/* state and territory picker: live sections are links, the rest open an under-construction page */
+.brand{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.brand a{color:var(--muted);text-decoration:none}.brand a:hover{color:var(--ink)}
 .regions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;padding:2px}
 .regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
 .regions a:hover{border-color:var(--ink)}
@@ -39,6 +40,6 @@ def regions_html(here):
     root='' if here=='nsw' else '../'
     # the network map is its own page, apart from the states
     items+=f'<a class="maplink" href="{root}australia.html">Network map</a><a class="credits" href="{root}credits.html">Credits</a>'
-    return (f'<nav class="regions" aria-label="State or territory">{items}</nav>\n'
+    return (f'<p class="brand"><a href="{root}index.html">Australian Transport Explorer</a></p>\n<nav class="regions" aria-label="State or territory">{items}</nav>\n'
             '<section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>\n'
             '<p>Stopping patterns and timetables for <span id="ucn2"></span> aren\'t built yet. Choose another state or territory above.</p></section>\n')
