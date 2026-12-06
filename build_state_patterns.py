@@ -38,13 +38,18 @@ def base(s):
     n=stn[p]['stop_name'].strip()
     for a,b in REN: n=a.sub(b,n).strip()
     return n,p
-LOC={}
-for s,r in stn.items():
-    n,p=base(s)
-    if stn[p].get('stop_lat'): LOC.setdefault(n,[]).append((float(stn[p]['stop_lat']),float(stn[p]['stop_lon'])))
 def km(a,b): return math.hypot((a[0]-b[0])*111,(a[1]-b[1])*95)
-# two different places with one stop name get told apart: by suburb where the feed has one, else by stop number
-AMB={n for n,v in LOC.items() if any(km(v[0],x)>1.2 for x in v[1:])}
+# two different places with one stop name get told apart: by suburb where the feed has one, else by stop number.
+# Only stops the page's own services call at count: a Ballarat bus stop called Leawarra is no reason to rename the
+# Stony Point line's Leawarra station (set once stop_times has been read, before any name is used)
+AMB=set()
+def setamb(used):
+    LOC={}
+    for s in used:
+        if s not in stn: continue
+        n,p=base(s)
+        if stn[p].get('stop_lat'): LOC.setdefault(n,set()).add((float(stn[p]['stop_lat']),float(stn[p]['stop_lon'])))
+    AMB.update(n for n,v in LOC.items() if any(km(min(v),x)>1.2 for x in v))
 NMC={}
 def nm(s):
     if s in NMC: return NMC[s]
@@ -134,18 +139,20 @@ def stream():
         if tid in trips and not (r.get('pickup_type')=='1' and r.get('drop_off_type')=='1'):
             buf.append((int(r['stop_sequence']),r['stop_id'],r.get('arrival_time',''),r.get('departure_time','')))
     if cur is not None: yield cur,buf
-seen=set();split=False
+seen=set();split=False;used=set()
 for tid,b in stream():
     if tid in seen: split=True;break
-    seen.add(tid)
+    seen.add(tid);used.update(x[1] for x in b)
 del seen
 if split:
     log('stop_times not grouped by trip: gathering first')
     grouped={}
     for tid,b in stream():
         if tid in trips: grouped.setdefault(tid,[]).extend(b)
-    it=grouped.items()
+    it=grouped.items();used={x[1] for b in grouped.values() for x in b}
 else: it=((t,b) for t,b in stream() if t in trips)
+setamb(used);del used
+log('names told apart',len(AMB))
 for tid,b in it: flush(tid,b)
 log('distinct runs',len(RUN))
 # Joined here so a journey across the hand-over finds it as one direct train (the page's run-through list, X), and
