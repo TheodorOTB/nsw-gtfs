@@ -34,6 +34,22 @@ jobs:
         run: |
           gh release view latest -R ${{ github.repository }} || gh release create latest -R ${{ github.repository }} --title "Latest NSW GTFS" --notes "Auto-updated daily"
           gh release upload latest out/* --clobber -R ${{ github.repository }}
+      # GitHub switches off scheduled workflows in a public repo after 60 days with no activity. The nightly job only
+      # writes to a release, so once the last commit is 30 days old it commits a date stamp to keep itself running.
+      - name: Keep the nightly schedule switched on
+        shell: bash
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $((30*86400)) ]; then
+            date -u +"%Y-%m-%d %H:%M UTC" > .github/keepalive.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive.txt
+            git commit -m "Keep the nightly schedule active"
+            git push
+          else
+            echo "Last commit $(( ($(date +%s) - last) / 86400 )) days ago: nothing to do"
+          fi
   map:
     needs: fetch
     runs-on: ubuntu-latest
