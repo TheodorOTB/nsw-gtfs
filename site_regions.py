@@ -8,12 +8,14 @@ def href(frm,to):
     if frm=='nsw': return to+'/index.html'
     return '../index.html' if to=='nsw' else '../'+to+'/index.html'
 CSS='''/* state and territory picker: live sections are links, the rest open an under-construction page */
-.regions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding:2px}
+.regions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;padding:2px}
 .regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
 .regions a:hover{border-color:var(--ink)}
 .regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
 .regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
+.regions .maplink{margin-left:auto;border-color:var(--ink);font-weight:800}
+.regions .maplink+.credits{margin-left:0}
 .regions .credits{margin-left:auto;border-color:transparent;color:var(--muted);font-weight:600}
 .regions .credits:hover{color:var(--ink);border-color:var(--rule)}
 #uc{padding:10px 0 60px}
@@ -34,8 +36,9 @@ const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.oncl
 def regions_html(here):
     items=''.join(f'<a href="{href(here,k)}"'+(' aria-current="page"' if k==here else '')+f'>{n}</a>' if k in LIVE else
                   f'<button type="button" class="soon" data-r="{n}" title="{n}: under construction">{n}</button>' for k,n in STATES)
-    cr='credits.html' if here=='nsw' else '../credits.html'
-    items+=f'<a class="credits" href="{cr}">Credits</a>'
+    root='' if here=='nsw' else '../'
+    # the network map is its own page, apart from the states
+    items+=f'<a class="maplink" href="{root}australia.html">Network map</a><a class="credits" href="{root}credits.html">Credits</a>'
     return (f'<nav class="regions" aria-label="State or territory">{items}</nav>\n'
             '<section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>\n'
             '<p>Stopping patterns and timetables for <span id="ucn2"></span> aren\'t built yet. Choose another state or territory above.</p></section>\n')

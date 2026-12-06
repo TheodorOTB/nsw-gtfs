@@ -38,7 +38,7 @@ CREDITS = [
 def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 items = ''.join((f'<a href="{k if k=="nsw" and False else ("index.html" if k=="nsw" else k+"/index.html")}">{n}</a>' if k in LIVE else
                  f'<button type="button" class="soon" data-r="{n}" title="{n}: under construction">{n}</button>') for k, n in STATES)
-items += '<a class="credits" href="credits.html" aria-current="page">Credits</a>'
+items += '<a class="maplink" href="australia.html">Network map</a><a class="credits" href="credits.html" aria-current="page">Credits</a>'
 secs = ''
 for title, rows in CREDITS:
     secs += f'<section><h2>{esc(title)}</h2><dl>'

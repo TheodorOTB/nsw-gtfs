@@ -59,7 +59,7 @@ input[type=search]{flex:1}select{flex:1;max-width:50%}
 </style></head><body>
 <div id="map"></div><div id="loading" style="display:none;position:absolute;z-index:1100;top:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13px Archivo,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.15)">Loading…</div>
 <aside id="panel"><header><h1>Australian public transport map</h1><div id="feedd" style="font-size:11.5px;color:var(--muted);margin-top:3px"></div>
-<a href="./" id="toPatterns" style="display:inline-block;margin-top:6px;font:700 12px Archivo,sans-serif;color:var(--ink)">Stopping patterns &amp; timetables →</a><script>/* inside the Network map tab the tabs already link back */if(window.top!==window.self)document.getElementById("toPatterns").style.display="none";</script>
+<a href="index.html" id="toPatterns" style="display:inline-block;margin-top:6px;font:700 12px Archivo,sans-serif;color:var(--ink)">← Stopping patterns &amp; timetables</a><script>/* inside the Network map tab the tabs already link back */if(window.top!==window.self)document.getElementById("toPatterns").style.display="none";</script>
 <div class="stabs" id="stabs" role="tablist" aria-label="State or territory"></div>
 <div class="tabs" id="tabs"></div>
 <p id="hint"></p>
@@ -242,7 +242,7 @@ function typesUI(){const m=tab,M=META[sst].modes[m]||META[sst].modes[Object.keys
 async function setTab(m,quiet){tab=m;clearSel();q.value='';[...tabsEl.children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
  await loadMode(m);typesUI();refresh();if(!quiet)fitState(sst)}
 function fitState(st){const Mt=META[st];if(tab!=='ferry')map.fitBounds(Mt.bounds,{paddingTopLeft:[innerWidth<=720?10:360,10],paddingBottomRight:[10,innerWidth<=720?Math.round(innerHeight*.55):10]});else fitTo(L.latLngBounds(Mt.city))}
-async function setState(st,quiet){if(!META[st])st=ST[0];sst=st;[...stEl.children].forEach(b=>{b.classList.toggle('on',b.dataset.st===st);b.setAttribute('aria-selected',b.dataset.st===st)});
+async function setState(st,quiet){if(!META[st])st=ST[0];sst=st;document.getElementById('toPatterns').href=st==='nsw'?'index.html':st+'/index.html';document.getElementById('toPatterns').textContent='← '+META[st].name+' stopping patterns';[...stEl.children].forEach(b=>{b.classList.toggle('on',b.dataset.st===st);b.setAttribute('aria-selected',b.dataset.st===st)});
  try{history.replaceState(null,'','#'+st)}catch(e){}
  if(!hasMode(st,tab))tab=hasMode(st,'bus')?'bus':Object.keys(META[st].modes)[0];modeTabs();clearSel();q.value='';
  await loadMode(tab);typesUI();refresh();if(!quiet)fitState(st)}

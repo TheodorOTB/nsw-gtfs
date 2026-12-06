@@ -156,12 +156,14 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 .cont{color:var(--muted)}
 
 /* state and territory picker: live sections are links, the rest open an under-construction page */
-.regions{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px;padding:2px}
+.regions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;padding:2px}
 .regions a,.regions button{font:inherit;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;cursor:pointer}
 .regions a:hover{border-color:var(--ink)}
 .regions a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .regions .soon{color:var(--muted);background:var(--band);opacity:.6;font-weight:600}
 .regions .soon[aria-pressed="true"]{opacity:1;border-color:var(--muted)}
+.regions .maplink{margin-left:auto;border-color:var(--ink);font-weight:800}
+.regions .maplink+.credits{margin-left:0}
 .regions .credits{margin-left:auto;border-color:transparent;color:var(--muted);font-weight:600}
 .regions .credits:hover{color:var(--ink);border-color:var(--rule)}
 #uc{padding:10px 0 60px}
@@ -186,12 +188,12 @@ body.uc-on{overflow:auto!important}
 .cbo.grp:hover{background:none}
 .cbo.cur{font-weight:700}
 </style></head><body><main>
-<nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><a class="credits" href="credits.html">Credits</a></nav>
+<nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><a class="maplink" href="australia.html">Network map</a><a class="credits" href="credits.html">Credits</a></nav>
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>
 <h1>NSW stopping patterns</h1>
 <p class="sub">Every stopping pattern on NSW rail (Sydney Trains, Sydney Metro and intercity lines) and ferries in the timetable feed for __RANGE__.</p>
-<nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-map" data-t="map" aria-controls="tp-map">Network map</button></nav>
+<nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button></nav>
 <div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
@@ -225,7 +227,6 @@ body.uc-on{overflow:auto!important}
 <p class="note">Each column is a distinct run. The top row shows the days it operates within the feed period. Times after midnight are shown on the 24-hour clock.</p>
 </section>
 </div>
-<div class="tp" id="tp-map" role="tabpanel" aria-labelledby="tb-map" hidden><iframe id="mapf" title="NSW public transport network map"></iframe></div>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
@@ -895,7 +896,7 @@ $('jpmd').onchange=()=>{fillLines();const ok=v=>!v||['all origins','all destinat
  if(!ok($('jpa').value))$('jpa').value='';if(!ok($('jpb').value))$('jpb').value='';if(JR&&$('jpa').value&&$('jpb').value)jpRun();};
 $('jpdt').onchange=()=>{if(JR&&$('jpd').value==='date')jpRun();};
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
-const TABS=['search','lines','map'],MAPSRC='australia.html#nsw';let tab='search';
+const TABS=['search','lines'],MAPSRC='australia.html#nsw';let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
 function setTab(t){if(!TABS.includes(t))t='search';if(tab!=='map'&&ALL)TY[tab]=Math.round(scrollY);const was=tab;tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
 document.body.classList.toggle('maptab',t==='map');$('tip').style.display='none';
