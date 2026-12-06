@@ -692,10 +692,37 @@ if(RAILM.has(m)){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.pu
 CRS.set(k,n);return n;}
 const XC=new Map();function xcourse(X){if(XC.has(X))return XC.get(X);const N=X.st,o=[N[0]];for(let i=1;i<N.length;i++)if(N[i]!==N[i-1])o.push(...fill(N[i-1],N[i]).slice(1));XC.set(X,o);return o;}
 function jpSearch(A,B,day,date,line,onw,onb){const G=new Map();
+// run-through trains: one train the timetable splits into two trips on different lines (a T2 from Newtown ends at
+// Central and carries on as a T8 round the City Circle to the Airport). They count as direct when the two stations
+// are either side of the hand-over. With "stops after" on, a trip that ends on the first side follows its train on past
+// the hand-over, and with "stops before" on, one that starts on the second side shows where its train came from. Either
+// way the half-trip the train is made of is then left out of the results (COV), so one train is listed once
+const COV=new Set();
+if(!(A==='*'&&B==='*')&&jpModes().includes('T'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
+ // a train that comes back round (Melbourne's City Loop) is only a run-through for stations on one side each: from a station it
+ // passes again after the hand-over, or to one it already passed before it, the trip on that side is the real service
+ const aAfter=A!=='*'&&N.indexOf(A,J+1)>=0,bBefore=B!=='*'&&N.slice(0,J).includes(B);let bi=-1,bj=-1;
+ const ia=A==='*'?0:N.indexOf(A),ib=B==='*'?N.length-1:N.lastIndexOf(B);
+ if(ia>=0&&ib>=0&&ia<J&&ib>J&&!aAfter&&!bBefore){bi=ia;bj=ib;}
+ else if(onw&&A!=='*'&&B!=='*'&&ia>=0&&ia<J&&!aAfter){const j=N.indexOf(B,ia+1);if(j>ia&&j<=J){bi=ia;bj=j;}}
+ else if(onb&&A!=='*'&&B!=='*'&&ib>J&&!N.slice(0,J).includes(A)){const i=N.lastIndexOf(A,ib-1);if(i>=J){bi=i;bj=ib;}}
+ if(bi<0)continue;
+ const be=onw&&B!=='*'?N.length-1:bj,bs=onb&&A!=='*'?0:bi;
+ X.r.forEach(([t0,gi,lab,dk])=>{const tm=[t0];X.g[gi].forEach(x=>tm.push(tm[tm.length-1]+x));if(!onDay([0,null,tm,lab,dk],day,date))return;
+  COV.add('a|'+X.k[0]+'|'+tm.slice(0,J).join(','));COV.add('b|'+X.k[1]+'|'+tm.slice(J).join(','));
+  const sn=N.slice(bs,be+1),ts=tm.slice(bi,bj+1);let pn=[sn[0]];for(let i=1;i<sn.length;i++)if(sn[i]!==sn[i-1])pn.push(...fill(sn[i-1],sn[i]).slice(1));
+  const key=pn.join('>')+'|'+sn.join('>');
+  if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
+  const g=G.get(key),rk=X.k.join('>')+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
+  g.runs.push({k:X.k[0],k2:X.k[1],via:N[J],jocc:N.slice(bs,J).filter(x=>x===N[J]).length,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:N,ftm:tm,dest:N[N.length-1],orig:N[0],course:()=>xcourse(X)});
+  X.k.forEach(k=>g.lines.set(k,(g.lines.get(k)||0)+1));
+  if(be<N.length-1&&N[N.length-1]!==B)g.cont.set(N[N.length-1],(g.cont.get(N[N.length-1])||0)+1);
+  if(bs>0&&N[0]!==A)g.from.set(N[0],(g.from.get(N[0])||0)+1);if(X.rg)g.reg=true;});}
 for(const m of jpModes())for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
 L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
 let bi=-1,bj=-1;if(A==='*'&&B==='*'){bi=0;bj=ids.length-1;}else if(A==='*'){const j=ids.indexOf(ib);if(j>0){bi=0;bj=j;}}else if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
 if(bi<0||!onDay(r,day,date))return;
+if(COV.size&&(COV.has('a|'+L.k+'|'+tm.slice(0,-1).join(','))||COV.has('b|'+L.k+'|'+tm.join(','))))return;
 // with onward stops on, follow the service past the destination to the end of its trip
 // and with earlier stops on, from the start of its trip
 const be=onw&&B!=='*'?ids.length-1:bj,bs=onb&&A!=='*'?0:bi,st=ids.slice(bs,be+1),ts=tm.slice(bi,bj+1);
@@ -711,24 +738,6 @@ g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i])
 if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];if(dn!==B)g.cont.set(dn,(g.cont.get(dn)||0)+1);}
 if(bs>0){const on=L.st[ids[0]];if(on!==A)g.from.set(on,(g.from.get(on)||0)+1);}
 const rg=p[6];if(!rg||rg[d])g.reg=true;});});}
-// run-through trains: one train the timetable splits into two trips on different lines (a T2 from Newtown ends at
-// Central and carries on as a T8 round the City Circle to the Airport). They count as direct when the two stations
-// are either side of the hand-over; a search that stays on one side already finds the trip itself
-if(!(A==='*'&&B==='*')&&jpModes().includes('T'))for(const X of ALL.X||[]){if(line&&!X.k.includes(line))continue;const N=X.st,J=X.j;
- const ia=A==='*'?0:N.indexOf(A),ib=B==='*'?N.length-1:N.lastIndexOf(B);if(ia<0||ib<0||!(ia<J&&ib>J))continue;
- // a train that comes back round (Melbourne's City Loop) is only a run-through for stations on one side each: from a station it
- // passes again after the hand-over, or to one it already passed before it, the trip on that side is the real service
- if((A!=='*'&&N.indexOf(A,J+1)>=0)||(B!=='*'&&N.slice(0,J).includes(B)))continue;
- const bi=ia,bj=ib,be=onw&&B!=='*'?N.length-1:bj,bs=onb&&A!=='*'?0:bi;
- X.r.forEach(([t0,gi,lab,dk])=>{const tm=[t0];X.g[gi].forEach(x=>tm.push(tm[tm.length-1]+x));if(!onDay([0,null,tm,lab,dk],day,date))return;
-  const sn=N.slice(bs,be+1),ts=tm.slice(bi,bj+1);let pn=[sn[0]];for(let i=1;i<sn.length;i++)if(sn[i]!==sn[i-1])pn.push(...fill(sn[i-1],sn[i]).slice(1));
-  const key=pn.join('>')+'|'+sn.join('>');
-  if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
-  const g=G.get(key),rk=X.k.join('>')+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
-  g.runs.push({k:X.k[0],k2:X.k[1],via:N[J],jocc:N.slice(bs,J).filter(x=>x===N[J]).length,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:N,ftm:tm,dest:N[N.length-1],orig:N[0],course:()=>xcourse(X)});
-  X.k.forEach(k=>g.lines.set(k,(g.lines.get(k)||0)+1));
-  if(be<N.length-1&&N[N.length-1]!==B)g.cont.set(N[N.length-1],(g.cont.get(N[N.length-1])||0)+1);
-  if(bs>0&&N[0]!==A)g.from.set(N[0],(g.from.get(N[0])||0)+1);if(X.rg)g.reg=true;});}
 const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const du=g.runs.map(r=>r.arr-r.dep).sort((a,b)=>a-b);g.dur=du[Math.floor(du.length/2)];g.line=[...g.lines].sort((a,b)=>b[1]-a[1])[0][0];const ns=new Set(g.stops.slice(g.aa,g.ab+1)).size;g.nAB=g.ab-g.aa+1;g.skip=Math.max(0,new Set(g.path.slice(g.pa,g.pab+1)).size-ns);
 const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
 const cf=[...g.from].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.fromTxt=cf.length?'Starts at '+cf.slice(0,2).join(', ')+(cf.length>2?' +'+(cf.length-2)+' more':''):'';
