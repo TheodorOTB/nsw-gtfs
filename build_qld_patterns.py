@@ -471,4 +471,6 @@ rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE_
      '__SUB__':f"Every stopping pattern on Queensland's rail, G:link, ferries (South East Queensland and Magnetic Island), Brisbane Metro and the busways in the timetable for {f(FEED[0])} to {f(FEED[1])}. Busway routes are shown between busway stations; other buses, including the regional town networks, are on the network map.",'__REGIONS__':regions_html('qld'),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a_,b_ in rep.items(): html=html.replace(a_,b_)
+from site_assets import externalise
+html=externalise(html,OUT,'patterns',{'sk':'qld','tz':'Australia/Brisbane','ver':rep['__VER__']},1)
 open(OUT,'w').write(html); log('wrote',OUT)

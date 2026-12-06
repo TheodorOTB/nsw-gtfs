@@ -412,4 +412,6 @@ rep={'__VER__':dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M'),'__RANGE_
      '__REGIONS__':regions_html(ST),'__REGIONCSS__':RCSS,'__REGIONJS__':RJS}
 html=open(TPL).read()
 for a,b in rep.items(): html=html.replace(a,b)
+from site_assets import externalise
+html=externalise(html,OUT,'patterns',{'sk':ST,'tz':C['tz'],'ver':rep['__VER__']},1)
 open(OUT,'w').write(html); log('wrote',OUT)

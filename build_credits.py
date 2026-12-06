@@ -49,8 +49,8 @@ html = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credits · Australian Transport Explorer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{{font-family:"Public Sans";src:url(fonts/public-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}}</style>
 <style>
 :root{{--bg:#FBFCFC;--ink:#1E2329;--muted:#5D6670;--rule:#DDE2E6;--band:#EEF1F3;--sel:#E4ECF5;color-scheme:light}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--bg:#15191D;--ink:#E8ECEF;--muted:#9AA4AD;--rule:#2E363D;--band:#1F252A;--sel:#24303C;color-scheme:dark}}}}

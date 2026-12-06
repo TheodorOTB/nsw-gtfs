@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NSW stopping patterns · Australian Transport Explorer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Public Sans";src:url(fonts/public-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
 <style>
 :root{--bg:#FBFCFC;--ink:#1E2329;--muted:#5D6670;--rule:#DDE2E6;--band:#EEF1F3;--sel:#E4ECF5;--hov:rgba(110,130,150,.16);--line:#D11F2F;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -915,7 +915,7 @@ L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]
 function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span>'+L.n;b.setAttribute('aria-pressed',i===cur);
 b.onclick=()=>{cur=i;reset();[...ln.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i));brs();draw();};ln.appendChild(b);});}
 $('rare').onclick=()=>{showRare=!showRare;draw();};
-fetch('data/patterns.json?v=__VER__').then(r=>r.json()).then(j=>{ALL=j;ALL.T=[...(ALL.T||[]),...(ALL.M||[]),...(ALL.I||[])];ALL.I=[];ALL.M=[];D=ALL.T;md.innerHTML='';
+fetch('data/patterns.json?v='+PG.ver).then(r=>r.json()).then(j=>{ALL=j;ALL.T=[...(ALL.T||[]),...(ALL.M||[]),...(ALL.I||[])];ALL.I=[];ALL.M=[];D=ALL.T;md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]&&ALL[SAVED.mode].length){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});

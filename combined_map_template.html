@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Network map · Australian Transport Explorer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Archivo;src:url(fonts/archivo-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Archivo Narrow";src:url(fonts/archivo-narrow-latin-500-normal.woff2) format("woff2");font-weight:400 600;font-display:swap}@font-face{font-family:"Archivo Narrow";src:url(fonts/archivo-narrow-latin-700-normal.woff2) format("woff2");font-weight:700 900;font-display:swap}</style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--ink:#1c1e21;--muted:#6c6a63;--panel:#fffdf8;--line:#ddd7c9;--bg:#e8e6e0}
@@ -229,10 +229,17 @@ function fitTo(b){if(!b.isValid())return;const m=innerWidth<=720;map.fitBounds(b
 ST.forEach(st=>{const b=document.createElement('button');b.textContent=META[st].short;b.title=META[st].name;b.dataset.st=st;b.setAttribute('role','tab');b.onclick=()=>setState(st);stEl.appendChild(b)});
 function modeTabs(){tabsEl.innerHTML='';const M=META[sst].modes,ks=Object.keys(M);tabsEl.style.gridTemplateColumns='repeat('+ks.length+',1fr)';
  ks.forEach(m=>{const b=document.createElement('button');b.textContent=M[m].label;b.dataset.m=m;b.onclick=()=>setTab(m);b.classList.toggle('on',m===tab);tabsEl.appendChild(b)})}
-// every state's files for this mode: the shown state's first, the rest after, each drawn as it arrives
-let loadRun=0;
-async function loadMode(m){const run=++loadRun;await Promise.all(filesFor(sst,m).map(n=>ensure(sst,n)));
- Promise.all(ST.filter(st=>st!==sst).map(st=>Promise.all(filesFor(st,m).map(n=>ensure(st,n))).then(()=>{if(run===loadRun&&tab===m)applyVis()}).catch(()=>{})))}
+// only the chosen state loads up front; a neighbouring state loads once the map is moved over part of it
+let loadRun=0;const BND={nsw:[[-37.6,140.9],[-28.1,153.7]]};
+function bndOf(st){const b=META[st].bounds||BND[st];return b?L.latLngBounds(b):null}
+// the route list arrives first and shows straight away; the drawn network follows when its larger file lands
+async function loadMode(m){const run=++loadRun,st=sst,fs=filesFor(st,m);const nets=Promise.all(fs.filter(n=>n.startsWith('net_')).map(n=>ensure(st,n)));
+ await Promise.all(fs.filter(n=>!n.startsWith('net_')).map(n=>ensure(st,n)));
+ nets.then(()=>{if(run===loadRun&&tab===m)applyVis();loadNear(m,run)}).catch(()=>{})}
+function loadNear(m,run){if(map.getZoom()<7)return;const v=map.getBounds();
+ ST.forEach(st=>{const b=bndOf(st);if(st===sst||!b||!v.intersects(b)||filesFor(st,m).every(n=>loaded[st+':'+n]))return;
+  Promise.all(filesFor(st,m).map(n=>ensure(st,n))).then(()=>{if(run===loadRun&&tab===m)applyVis()}).catch(()=>{})})}
+map.on('moveend',()=>loadNear(tab,loadRun));
 function typesUI(){const m=tab,M=META[sst].modes[m]||META[sst].modes[Object.keys(META[sst].modes)[0]];document.getElementById('hint').textContent=M.hint;
  const tbox=document.getElementById('types');tbox.innerHTML='';const cnt={},seen=new Set();E.forEach(e=>{if(e&&e.st===sst&&inTab(e,m)&&!seen.has(e.rid)){seen.add(e.rid);const k=catIn(e,m);cnt[k]=(cnt[k]||0)+1}});
  if(m==='bus'&&!loaded[sst+':school']&&M.cats.some(c=>c[0]==='School bus'))cnt['School bus']=cnt['School bus']||1;

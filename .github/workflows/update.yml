@@ -78,6 +78,9 @@ jobs:
         run: python3 build_credits.py site/credits.html
       - name: Keep old patterns.html links working
         run: printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > site/patterns.html
+      # typefaces are served from the site itself (no third-party font requests)
+      - name: Copy fonts
+        run: cp -r fonts site/fonts
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

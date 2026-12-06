@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__STATE__ stopping patterns · Australian Transport Explorer</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Public Sans";src:url(../fonts/public-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
 <style>
 :root{--bg:#FBFCFC;--ink:#1E2329;--muted:#5D6670;--rule:#DDE2E6;--band:#EEF1F3;--sel:#E4ECF5;--hov:rgba(110,130,150,.16);--line:#D11F2F;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -605,7 +605,7 @@ const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');
 const hm2=m=>hm(m)+(m>=1440?' +1':'');
 const niceDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 // where you left off, kept in this browser; storage can be blocked, so every use is guarded
-const SK='__SK__-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
+const SK=PG.sk+'-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
 const gKey=g=>g.stops.join('>')+'|'+g.path.join('>'),pKey=(L,p)=>p[0].map(x=>L.st[x%1000]).join('>');
 function saveState(){if(!ALL)return;if(tab!=='map')TY[tab]=Math.round(scrollY);const L=D[cur];
 const st={tab,ty:TY,mode,line:L&&L.k,flip,rare:showRare,pages:pageSel,br:L&&L.br?[...brSel].map(i=>L.br[i]&&L.br[i][0]):[],pat:L&&sel>=0&&L.p[sel]?pKey(L,L.p[sel]):null,dir,
@@ -633,7 +633,7 @@ function jpInit(){const s=new Set();for(const m of MK)(ALL[m]||[]).forEach(L=>L.
 const ls=$('jpln');fillModes();fillLines();
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
-let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'__TZ__'}).format(new Date());}catch(e){today=ALL.feed[0];}
+let today;try{today=new Intl.DateTimeFormat('en-CA',{timeZone:PG.tz}).format(new Date());}catch(e){today=ALL.feed[0];}
 dt.value=today<ALL.feed[0]?ALL.feed[0]:today>ALL.feed[1]?ALL.feed[1]:today;}
 DB=(ALL.days||[]).map(b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;});
 const h=new URLSearchParams(location.hash.slice(1)||(SAVED&&SAVED.search)||'');if(h.get('mode')&&modeOK(h.get('mode'))){$('jpmd').value=h.get('mode');fillLines();}else if(h.get('line')&&lineMode(h.get('line'))){$('jpmd').value=lineMode(h.get('line'));fillLines();}if(h.get('line')&&lineOf(h.get('line')))ls.value=h.get('line');if(h.get('from')&&h.get('to')){$('jpa').value=h.get('from');$('jpb').value=h.get('to');ONW=h.get('onward')==='1';ONB=h.get('before')==='1';if(h.get('day'))$('jpd').value=h.get('day');if(h.get('date'))dt.value=h.get('date');jpDays();jpRun(false);
@@ -896,10 +896,10 @@ function unpackAll(){const LAB=ALL.labels||[];
  if(!COL[L.k])COL[L.k]=readable(L.c||(MODES.find(x=>x[0]===m)||[0,0,''])[2]);}}
 // a section with no train, tram or ferry services (only buses) has the map and nothing else
 function mapOnly(){document.querySelector('.tabs').hidden=true;document.querySelectorAll('.tp').forEach(x=>x.hidden=true);
- const p=document.createElement('p');p.className='sub';p.innerHTML='Its bus routes are on the <a href="../australia.html#__SK__">network map</a>.';
+ const p=document.createElement('p');p.className='sub';p.innerHTML='Its bus routes are on the <a href="../australia.html#'+PG.sk+'">network map</a>.';
  document.querySelector('.tabs').after(p);}
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
-const TABS=['search','lines'],MAPSRC='../australia.html#__SK__';let tab='search';
+const TABS=['search','lines'],MAPSRC='../australia.html#'+PG.sk;let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
 function setTab(t){if(!TABS.includes(t))t='search';if(tab!=='map'&&ALL)TY[tab]=Math.round(scrollY);const was=tab;tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
 document.body.classList.toggle('maptab',t==='map');$('tip').style.display='none';
@@ -942,7 +942,7 @@ function busChips(){const L0=D[cur],lab=(MODES.find(x=>x[0]===mode)||['','routes
   ks.forEach(k=>group(det,ks.length>1?(k||'Other routes'):'',ot.filter(([L])=>(L.og||'')===k)));sec.appendChild(det);wrap.appendChild(sec);}
  if(L0){const p=document.createElement('p');p.className='bsel';const sg=[...new Set((L0.sg||[]).map(x=>x[1]))];p.innerHTML='<span class="code" style="background:'+col(L0.k)+'">'+esc(L0.k)+'</span><b>'+esc(L0.n)+'</b>'+(sg.length?' · '+esc(sg.join(', ')):'');wrap.appendChild(p);}
  if(had){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}}}
-Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v=__VER__').then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode].slice();md.innerHTML='';
+Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v='+PG.ver).then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode].slice();md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]&&ALL[SAVED.mode].length){mode=SAVED.mode;D=ALL[mode].slice();const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});
