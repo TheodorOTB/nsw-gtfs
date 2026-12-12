@@ -194,7 +194,7 @@ body.uc-on{overflow:auto!important}
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>
 <h1>NSW stopping patterns</h1>
-<p class="sub">Every stopping pattern on NSW rail (Sydney Trains, Sydney Metro and intercity lines) and ferries in the timetable feed for __RANGE__.</p>
+<p class="sub">Every stopping pattern on NSW rail (Sydney Trains, Sydney Metro and intercity lines), light rail and ferries in the timetable feed for __RANGE__.</p>
 <nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button></nav>
 <div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
 <section id="jp" aria-labelledby="jph">
@@ -232,10 +232,10 @@ body.uc-on{overflow:auto!important}
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
-const COL={M1:'#168388',CCN:'#D11F2F',BMT:'#F99D1C',SCO:'#005AA3',SHL:'#84B817',HUN:'#833134',T1:'#F99D1C',T2:'#0098CD',T3:'#F37021',T4:'#005AA3',T5:'#C4258F',T6:'#7D3F21',T7:'#6F818E',T8:'#00954C',T9:'#D11F2F',F1:'#00774B',F2:'#144734',F3:'#648C3C',F4:'#BFD730',F5:'#286142',F6:'#00AB51',F7:'#00B189',F8:'#55622B',F9:'#65B32E',F10:'#5AB031'};
+const COL={M1:'#168388',CCN:'#D11F2F',BMT:'#F99D1C',SCO:'#005AA3',SHL:'#84B817',HUN:'#833134',T1:'#F99D1C',T2:'#0098CD',T3:'#F37021',T4:'#005AA3',T5:'#C4258F',T6:'#7D3F21',T7:'#6F818E',T8:'#00954C',T9:'#D11F2F',F1:'#00774B',F2:'#144734',F3:'#648C3C',F4:'#BFD730',F5:'#286142',F6:'#00AB51',F7:'#00B189',F8:'#55622B',F9:'#65B32E',F10:'#5AB031',L1:'#BE1622',L2:'#DD1E25',L3:'#781140',L4:'#BB2043',LX:'#EE343F',NLR:'#EE343F'};
 const col=k=>COL[k]||'#3F7F86';
 // Sydney Trains and intercity lines are one network, Rail
-const MODES=[['T','Rail'],['F','Ferries']];let ALL=null,mode='T',D=[];
+const MODES=[['T','Rail'],['L','Light Rail'],['F','Ferries']];let ALL=null,mode='T',D=[];
 const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle',T1:'Towards Emu Plains or Richmond',T7:'Towards Olympic Park'};
 const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra',T7:'Towards Lidcombe/Central'};
 const THRU={CCN:[[2,3]],SCO:[[0,1],[1,2],[2,3]],HUN:[[0,1]]};
@@ -624,7 +624,7 @@ try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}}
 addEventListener('pagehide',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState();});
 const TY={search:0,lines:0};
 let JN=[],JR=null,jsel=-1,NXY={},F0=0,DB=[],ONW=false,ONB=false,SKP=false;
-const lineOf=k=>{for(const m of 'TIF')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
+const lineOf=k=>{for(const m of 'TILF')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
 // stations offered in the boxes: every station, or only the chosen line's
 // the network a search is on: one must be chosen first; the station and line lists then offer only that network's
 const modeOK=m=>MODES.some(x=>x[0]===m&&(ALL[m]||[]).length);
@@ -637,7 +637,7 @@ function fillLines(){const ls=$('jpln'),v=ls.value,m=$('jpmd').value;ls.innerHTM
   ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.n.toLowerCase().includes(L.k.toLowerCase())?L.n:L.k+' '+L.n;par.appendChild(o);});});
  if([...ls.options].some(o=>o.value===v))ls.value=v;}
 const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):MN();};
-function jpInit(){const s=new Set();for(const m of 'ITF')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
+function jpInit(){const s=new Set();for(const m of 'ITLF')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
 const ls=$('jpln');fillModes();fillLines();
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
@@ -736,7 +736,7 @@ const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Co
 const cf=[...g.from].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.fromTxt=cf.length?'Starts at '+cf.slice(0,2).join(', ')+(cf.length>2?' +'+(cf.length-2)+' more':''):'';
 g.name=ns===2&&g.skip?'Non-stop':g.nAB+' stops'+(g.skip?'':' · all stations');});
 const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
-// fewest stops first; ties go to the line order (T1, T2 ... intercity, ferries), then the busier pattern
+// fewest stops first; ties go to the line order (T1, T2 ... intercity, light rail, ferries), then the busier pattern
 out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),line=$('jpln').value,LN=lineOf(line),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
 if(!$('jpmd').value){box.innerHTML='<p class="meta">Choose a mode first: '+esc(MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>x[1]).join(', '))+'.</p>';$('jpmd').focus();return;}
@@ -802,7 +802,7 @@ return{d:Math.max(me.d,...all.filter(r=>r.d<=dl).map(r=>r.d)),l:Math.max(me.l,..
 const jpBtn=(id,show,on,a,b)=>show?'<button type="button" class="jtg" id="'+id+'" aria-pressed="'+on+'"><span'+(on?' class="off"':'')+'>'+esc(a)+'</span><span'+(on?'':' class="off"')+'>'+esc(b)+'</span></button>':'';
 function jpToggle(which){if(which==='b')ONB=!JR.onb;else ONW=!JR.onw;const st=JR.stop,sk=JR.skip;jpRun();if(JR&&JR.G){JR.stop=st;JR.skip=sk;jpDraw();}saveState();}
 function jpDraw0(){const box=$('jpr'),{A,B,G}=JR;
-if(!G.length){box.innerHTML='<p class="meta">No direct trains or ferries from '+esc(fromTxt())+esc(toTxt())+esc(lineTxt())+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
+if(!G.length){box.innerHTML='<p class="meta">No direct services from '+esc(fromTxt())+esc(toTxt())+esc(lineTxt())+esc(whenTxt())+' in this timetable. Only trips without a change are shown; try another day or the other direction, or check the stations are on the same line.</p>';return;}
 // stopping-pattern search: stations a service must stop at, or must run through without stopping
 const {F,hid,runs}=jpPrep(G);
 if(jsel>=0&&!F.includes(G[jsel]))jsel=-1;

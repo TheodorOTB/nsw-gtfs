@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the stopping-pattern page (Intercity, Sydney Trains, Sydney Metro, ferries) from a TfNSW GTFS zip.
+"""Build the stopping-pattern page (Intercity, Sydney Trains, Sydney Metro, light rail, ferries) from a TfNSW GTFS zip.
 Usage: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
 Writes site/index.html (the home page) and site/data/patterns.json."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time
@@ -17,6 +17,7 @@ RENAME={'Domestic Airport':'Airport DOM','International Airport':'Airport INT'}
 def nm(s):
     p=stn[s]['parent_station'] or s
     n=stn.get(p,stn[s])['stop_name'].replace(' Station','').split(',')[0]
+    if n.endswith(' Light Rail'): n=n[:-len(' Light Rail')]
     return RENAME.get(n,n)
 routes={r['route_id']:r for r in rows('routes.txt')}
 def net(r):
@@ -24,6 +25,7 @@ def net(r):
     if r['route_desc']=='Sydney Trains Network': return 'T'
     if r['route_type']=='4': return 'F'
     if r['route_type']=='401': return 'M'   # Sydney Metro: shown under Rail, but on its own track
+    if r['route_type']=='900': return 'L'   # light rail: Sydney L1-L3, Parramatta L4, Newcastle, event specials
 want={k:net(r) for k,r in routes.items() if net(r)}
 trips={r['trip_id']:r for r in rows('trips.txt') if r['route_id'] in want}
 seq=collections.defaultdict(list)
@@ -224,7 +226,13 @@ def build(tlist,phys,fixed=None,gnb=None):
             for p in ps: orient[p]=0 if 'Olympic Park' in p[1:] else 1
         opc=sorted([(p if orient[p]==0 else p[::-1],pats[p]) for p in ps],key=lambda x:-x[1])
         lay=dd(max(opc,key=lambda x:x[1]*len(set(x[0])))[0]); allst=set(s for p,_ in opc for s in p); changed=True
-        while changed and len(lay)<len(allst):
+        while len(lay)<len(allst):
+            if not changed:
+                # a pattern that shares no station with any already placed (a T5 Macarthur–Campbelltown shuttle):
+                # start it as a new stretch, drawn apart from the rest
+                p=next(dd(p) for p,_ in opc if not any(s in lay for s in p)) if any(not any(s in lay for s in p) for p,_ in opc) else None
+                if p is None: lay+=[s for s in dd([s for p,_ in opc for s in p]) if s not in lay]; break
+                lay.append(p[0])
             changed=False
             for p,_ in opc:
                 p=dd(p)
@@ -361,14 +369,15 @@ for t in seq:
 GPHYS={'T':physset([t for (n,_,_),tl in groups.items() if n=='T' for t in tl])}
 RAIL=trackgraph(GPHYS['T']|physset([t for (n,_,_),tl in groups.items() if n=='I' for t in tl]))
 def num(c): m=re.search(r'\d+',c); return int(m.group()) if m else 999
-RES={'I':[],'T':[],'M':[],'F':[]}
-for (n,sn,ln),tl in sorted(groups.items(),key=lambda x:(x[0][0],0 if re.fullmatch(r'[TF]\d+',x[0][1]) else 1,num(x[0][1]),x[0][1])):
+RES={'I':[],'T':[],'M':[],'L':[],'F':[]}
+LRNAME={'NLR':'Newcastle Light Rail'}
+for (n,sn,ln),tl in sorted(groups.items(),key=lambda x:(x[0][0],0 if re.fullmatch(r'[TFL]\d+',x[0][1]) else 1,num(x[0][1]),x[0][1])):
     if n=='I' and sn not in IC: continue
     fixed_key=sn
     phys=(GPHYS['T'] if n=='T' else set())|physset(tl)
     d=build(tl,phys,IC.get(sn) if n=='I' else None,RAIL if n in 'IT' else None)
-    d.update(k=sn,n=ICNAME.get(sn) or (ln[len(sn)+1:] if ln.startswith(sn+' ') else ln))
-    if n=='M': d['mt']=1
+    d.update(k=sn,n=ICNAME.get(sn) or LRNAME.get(sn) or (ln[len(sn)+1:] if ln.startswith(sn+' ') else ln))
+    if n in 'ML': d['mt']=1   # own track: never filled in from the heavy-rail network
     RES[n].append(d); log(sn,len(d['st']),'stations',len(d['p']),'patterns')
 RES['I'].sort(key=lambda L:list(ICNAME).index(L['k']))
 
