@@ -188,6 +188,59 @@ body.uc-on{overflow:auto!important}
 .cbo.grp{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:default;padding:9px 12px 4px}
 .cbo.grp:hover{background:none}
 .cbo.cur{font-weight:700}
+/* phones: one compact column, 16px inputs (no zoom on focus), bigger tap targets, line diagrams drawn top to bottom */
+@media (max-width:640px){
+main{padding:12px 14px 48px}
+.brand{margin:0 0 6px}
+.regions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:2px 14px;scroll-padding:0 14px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+.regions::-webkit-scrollbar{display:none}
+.regions a,.regions button{padding:8px 13px;flex:none}
+.regions .maplink,.regions .credits{margin-left:0}
+.regions .credits{margin-right:24px}
+h1{font-size:25px;margin-bottom:4px}
+.sub{font-size:13.5px;line-height:1.4;margin:0 0 12px}
+.tabs{margin:0 -14px 16px;padding:0 8px}
+.tabs button{flex:1;padding:13px 6px 11px}
+#jp{margin:0 -6px 22px;padding:14px 12px 16px}
+#jp h2{font-size:17px}
+.jpf{display:grid;grid-template-columns:1fr 1fr 46px;gap:10px 8px;align-items:end}
+.jpf label,.jpf label.d{flex:none;min-width:0}
+.jpf .f-md{grid-column:1/-1}
+.jpf .f-a{grid-column:1/3;grid-row:2}
+.jpf .f-b{grid-column:1/3;grid-row:3}
+.jpf #jpsw{grid-column:3;grid-row:2/4;align-self:center;height:46px;margin-top:20px;font-size:18px;transform:rotate(90deg)}
+.jpf .f-ln{grid-column:1/2}
+.jpf .f-d{grid-column:2/-1}
+.jpf #jpdl{grid-column:1/-1}
+.jpf #jpgo{grid-column:1/-1;padding:13px;font-size:16px;margin-top:2px}
+.jpf label.d select{max-width:none}
+.jpf .dd>.dd-btn,.jpfl .dd>.dd-btn{min-width:0!important}
+.jpf input,.jpf select,.dd>.dd-btn,.jpfl .dd>.dd-btn,.ctl .dd>.dd-btn{font-size:16px;padding-top:11px;padding-bottom:11px}
+.jpf input{padding-left:12px}
+.cbl{max-height:min(340px,52vh)}
+.cbo{padding:11px 14px;font-size:16px}
+.cbo.grp{padding:12px 14px 5px}
+.jpfl{display:grid;grid-template-columns:1fr;gap:10px}
+.jpfl label{font-size:12px}
+.jpfl select{max-width:none}
+.jpx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jpx>*{min-width:0}
+.jpx .view{grid-column:1/-1}
+#jpon,#jpob{padding:10px 8px;font-size:13.5px;line-height:1.25;white-space:normal;width:100%}
+.lines{gap:6px;margin-bottom:14px}
+.lines button{padding:6px 8px;font-size:14px;gap:6px}
+.lines button .code{font-size:13px;padding:2px 6px}
+.lines button:not([aria-pressed="true"]) .nm{display:none}
+.dirs{flex-wrap:wrap}
+.dirs button{flex:1 1 auto;padding:10px 12px;line-height:1.25}
+.ctl button{padding:10px 12px}
+.brs button{padding:8px 12px}
+#legend,#jplg,.jleg{column-width:auto;columns:1}
+#jpdia{align-items:flex-start}
+#legend button,#jplg button,.jleg button{padding:9px 8px}
+#jp .tw.dep{max-height:min(460px,70vh)}
+th,td{padding:6px 9px}
+}
 </style></head><body><main>
 <p class="brand"><a href="index.html">Australian Transport Explorer</a></p>
 <nav class="regions" aria-label="State or territory"><a href="index.html" aria-current="page">New South Wales</a><a href="qld/index.html">Queensland</a><a href="vic/index.html">Victoria</a><a href="sa/index.html">South Australia</a><a href="wa/index.html">Western Australia</a><a href="tas/index.html">Tasmania</a><a href="nt/index.html">Northern Territory</a><button type="button" class="soon" data-r="Canberra (ACT)" title="Canberra (ACT): under construction">Canberra (ACT)</button><a class="maplink" href="australia.html">Network map</a><a class="credits" href="credits.html">Credits</a></nav>
@@ -200,12 +253,12 @@ body.uc-on{overflow:auto!important}
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
 <form id="jpf" class="jpf" autocomplete="off">
-<label class="d">Mode<select id="jpmd" required aria-required="true"><option value="">Choose a mode</option></select></label>
-<label class="cb">From<input id="jpa" placeholder="e.g. Central" required role="combobox" aria-autocomplete="list"></label>
+<label class="d f-md">Mode<select id="jpmd" required aria-required="true"><option value="">Choose a mode</option></select></label>
+<label class="cb f-a">From<input id="jpa" enterkeyhint="next" placeholder="e.g. Central" required role="combobox" aria-autocomplete="list"></label>
 <button type="button" id="jpsw" aria-label="Swap stations" title="Swap stations">⇄</button>
-<label class="cb">To<input id="jpb" placeholder="e.g. Katoomba" required role="combobox" aria-autocomplete="list"></label>
-<label class="d">Line<select id="jpln"><option value="">Any line</option></select></label>
-<label class="d">Days<select id="jpd"><option value="any">Any day</option><option value="wk">Weekdays</option><option value="5">Saturday</option><option value="6">Sunday</option><option value="date">On a date…</option></select></label>
+<label class="cb f-b">To<input id="jpb" enterkeyhint="go" placeholder="e.g. Katoomba" required role="combobox" aria-autocomplete="list"></label>
+<label class="d f-ln">Line<select id="jpln"><option value="">Any line</option></select></label>
+<label class="d f-d">Days<select id="jpd"><option value="any">Any day</option><option value="wk">Weekdays</option><option value="5">Saturday</option><option value="6">Sunday</option><option value="date">On a date…</option></select></label>
 <label class="d" id="jpdl" hidden>Date<input type="date" id="jpdt"></label>
 <button type="button" id="jpgo">Show stopping patterns</button>
 </form>
@@ -257,6 +310,38 @@ return su===sv||(THRU[L.k]||[]).some(([a,b])=>a===su&&b===sv);}
 function draw(){pagesUI();$('tip').style.display='none';drawDia();}
 // ---------- line diagram view ----------
 const DIA={DX:50,GAP:10,LW:7,R:12},CSTUB=34;let FADE=0;
+// phones: the diagram is turned on its side, stations running down the page with their names level on the left.
+// The drawing is laid out as usual and then mirrored across the diagonal (along-line distances squeezed by VK); labels,
+// stop circles, number tabs and the fades at the ends are put back the right way up at their new places.
+const VQ=matchMedia('(max-width:640px)'),VK=.56,VERT=()=>VQ.matches;
+function transpose(svg){const K=VK,M=(x,y)=>[y,K*x],MI='matrix(0 1 '+(1/K)+' 0 0 0)',nrm=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[0]/l,v[1]/l];};
+const vb=svg.getAttribute('viewBox').split(' ').map(Number),inner=document.createElementNS(NS,'g');inner.setAttribute('transform','matrix(0 '+K+' 1 0 0 0)');
+[...svg.childNodes].forEach(n=>{if(n.nodeName!=='defs')inner.appendChild(n);});svg.appendChild(inner);
+let x0=vb[1],x1=vb[1]+vb[3],y0=K*vb[0],y1=K*(vb[0]+vb[2]);const grow=(a,b,c,d)=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d);};
+const num=(e,k)=>+e.getAttribute(k),f=v=>(+v).toFixed(2);
+const place=(e,c,t,r)=>e.setAttribute('transform',MI+' translate('+f(t[0])+' '+f(t[1])+')'+(r?' rotate('+r+')':'')+' translate('+f(-c[0])+' '+f(-c[1])+')');
+inner.querySelectorAll('.up').forEach(e=>{const c=e.tagName==='circle'?[num(e,'cx'),num(e,'cy')]:e.dataset.c.split(',').map(Number),t=M(...c);place(e,c,t,0);
+ if(e.dataset.w)grow(t[0]-2,t[1]-10,t[0]+ +e.dataset.w,t[1]+10);});
+// straight pieces (station bands, fades past the ends) keep their length and width, drawn in the turned frame
+inner.querySelectorAll('.fx').forEach(e=>{const a=[num(e,'x1'),num(e,'y1')],b=[num(e,'x2'),num(e,'y2')],len=Math.hypot(b[0]-a[0],b[1]-a[1]),A=M(...a),u=nrm(M(b[0]-a[0],b[1]-a[1])),B=[A[0]+u[0]*len,A[1]+u[1]*len];
+ e.setAttribute('x1',f(A[0]));e.setAttribute('y1',f(A[1]));e.setAttribute('x2',f(B[0]));e.setAttribute('y2',f(B[1]));e.setAttribute('transform',MI);
+ const gr=e.dataset.g&&svg.querySelector('#'+e.dataset.g);if(gr){gr.setAttribute('x1',f(A[0]));gr.setAttribute('y1',f(A[1]));gr.setAttribute('x2',f(B[0]));gr.setAttribute('y2',f(B[1]));}});
+// things set a distance past the end of a line (number tabs, "continues to" notes) stay that far out, turned to run along it
+inner.querySelectorAll('.al').forEach(e=>{const [px,py,ux,uy,o,r]=e.dataset.a.split(',').map(Number),P=M(px,py),u=nrm(M(ux,uy)),t=[P[0]+u[0]*o,P[1]+u[1]*o];
+ const c=e.tagName==='rect'?[num(e,'x')+num(e,'width')/2,num(e,'y')+num(e,'height')/2]:[num(e,'x'),num(e,'y')];place(e,c,t,r);
+ if(e.tagName==='text'&&e.getAttribute('text-anchor')!=='middle'){const tw=textW(e.textContent,600)*(DIA.GAP-1.5)/12;
+  if(e.getAttribute('text-anchor')==='end')grow(t[0]-8,t[1]-tw-2,t[0]+8,t[1]);else grow(t[0]-8,t[1],t[0]+8,t[1]+tw+2);}
+ else grow(t[0]-10,t[1]-10,t[0]+10,t[1]+10);});
+// station names: level, on the side of the lines they were drawn on
+// a station off to the side (a branch drawn beside the main line) gets its name on the open side, clear of the other lines
+const stn=[...inner.querySelectorAll('.stn')],left=Math.min(...stn.filter(e=>e.dataset.dn!=='1').map(e=>num(e,'y')));
+stn.forEach(e=>{let c=[num(e,'x'),num(e,'y')],dn=e.dataset.dn==='1';if(!dn&&c[1]>left+20){c=[c[0],+e.dataset.y2];dn=true;e.setAttribute('x',c[0]);e.setAttribute('y',c[1]);}
+ const t=M(...c),big=/800/.test(e.getAttribute('style')||'');
+ e.removeAttribute('transform');e.setAttribute('text-anchor',dn?'start':'end');place(e,c,t,0);const w=textW(e.textContent,big?800:400)*12.5/12+4;
+ grow(dn?t[0]:t[0]-w,t[1]-9,dn?t[0]+w:t[0],t[1]+9);});
+{const o=document.createElementNS(NS,'g');svg.appendChild(o);o.appendChild(inner);const bb=o.getBBox();if(bb.width>0&&bb.height>0){x0=bb.x;y0=bb.y;x1=bb.x+bb.width;y1=bb.y+bb.height;}}
+x0-=10;y0-=10;x1+=10;y1+=10;svg.setAttribute('viewBox',[x0,y0,x1-x0,y1-y0].map(f).join(' '));svg.setAttribute('width',f(x1-x0));svg.setAttribute('height',f(y1-y0));svg.classList.add('vert');}
+VQ.addEventListener('change',()=>{if(!ALL)return;draw();if(typeof JR!=='undefined'&&JR&&JR.G)jpDraw();});
 const SHADES=[-.3,.3,0,-.46,.16,-.14,.42,-.38,.08,.24,-.22,.36];
 function shade(hex,t){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=t>0?255:0,a=Math.abs(t);r=Math.round(r+(m-r)*a);g=Math.round(g+(m-g)*a);b=Math.round(b+(m-b)*a);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 let _cx=null;function textW(s,w){_cx=_cx||document.createElement('canvas').getContext('2d');_cx.font=(w||400)+' 12px "Public Sans",system-ui,sans-serif';return _cx.measureText(s).width;}
@@ -414,7 +499,7 @@ for(let j=i+2;j<P.length&&j-i<=6;j++){if(P[j]===u)break;if(P[j]!==w)continue;con
 if(!best||mid.length<best.mid.length||(mid.length===best.mid.length&&t.n>best.n))best={mid,n:t.n};break;}}}return best&&best.mid;};
 for(let pass=0;pass<4;pass++){let ch=false;S.forEach(s=>{for(let q=1;q<s.path.length;q++){const u=s.path[q-1],w=s.path[q];
 const mid=thru(s,u,w);if(mid){s.path.splice(q,0,...mid);q+=mid.length;ch=true;}}});if(!ch)break;}}
-Q.meta.textContent=S.length+' stopping patterns in this direction, read left to right. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
+Q.meta.textContent=S.length+' stopping patterns in this direction, read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 const CCN=['Central','Town Hall','Wynyard','Circular Quay','St James','Museum'],CCid=CCN.map(n=>L.st.indexOf(n)),CC0=CCid[0];
 // trips that turn round and come back the same way: keep only the leg heading in the chosen direction
@@ -453,7 +538,7 @@ S.forEach(s=>{let P=-1;s.path=s.path.map((n,i)=>{const cp=copies(n);let id=n;
 if(cp.length>1){if(P>=0)id=cp.find(k=>pos[k]>P)??cp[cp.length-1];else{const nx=s.path.slice(i+1).find(z=>copies(z).length===1&&pos[copies(z)[0]]!=null);const Q=nx!=null?pos[copies(nx)[0]]:1e9;id=[...cp].reverse().find(k=>pos[k]<Q)??cp[0];}}
 else if(cp.length===1)id=cp[0];if(pos[id]!=null)P=pos[id];return id;});});}}
 if(S.nCC)Q.meta.textContent=Q.meta.textContent.replace(/^\d+/,S.length)+' '+S.nCC+' trip'+(S.nCC>1?'s that only run':' that only runs')+' round the City Circle '+(S.nCC>1?'are':'is')+' in the Grid view.';
-if(S.nDrop)Q.meta.textContent=S.length+' stopping patterns drawn in this direction, read left to right. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
+if(S.nDrop)Q.meta.textContent=S.length+' stopping patterns drawn in this direction, read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);if(Q.no)S.forEach(s=>s.no=Q.no(s.j));
 const N=S.length;DIA.GAP=10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
@@ -540,7 +625,7 @@ const tip=$('tip');
 const term=new Set(S.flatMap(s=>[s.path[0],s.path[s.path.length-1]]));
 nodes.forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;
 let a=P[0],b=P[0],dm=-1;for(const p of P)for(const q of P){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>dm){dm=d;a=p;b=q;}}
-el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],'stroke-width':DIA.GAP+7,'stroke-linecap':'round',style:'stroke:var(--band);pointer-events:none'},svg);});
+el('line',{class:'fx',x1:a[0],y1:a[1],x2:b[0],y2:b[1],'stroke-width':DIA.GAP+7,'stroke-linecap':'round',style:'stroke:var(--band);pointer-events:none'},svg);});
 const dark=shade(c,-.62);
 byRank.forEach(s=>{if(s.line.length<2)return;const g=el('g',{class:'str'+(s.j===Q.sel?' on':''),'data-j':s.j},svg);const d=roundPath(s.line);
 // with onward stops shown, the part after the chosen destination is dashed
@@ -554,32 +639,33 @@ const seg0=(a,b,dash,c)=>{if(b>a)el('path',{d:roundPath(s.line.slice(a,b+1)),fil
 const seg=(a,b,dash)=>{if(cs>a&&cs<b){seg0(a,cs,dash,s.col);seg0(cs,b,dash,s.col2);}else seg0(a,b,dash,cs>=0&&a>=cs?s.col2:s.col);};
 seg(0,lo,true);seg(lo,hi,false);seg(hi,last,true);
 
-s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
+s.path.forEach((n,i)=>{const p=s.at[n];if(!p||!s.stops.has(n%1000))return;el('circle',{class:'up',cx:p[0],cy:p[1],r:DIA.LW/2+.6,'stroke-width':1.7,stroke:dark,style:'fill:#fff'},g);});
 // pattern number at each end
 const ends=[[s.line[0],s.line[1],-1],[s.line[s.line.length-1],s.line[s.line.length-2],1]];
 ends.forEach(([p,q,e])=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1])||1,ux=(p[0]-q[0])/l,uy=(p[1]-q[1])/l,ct=e>0?s.cont:s.from,far=ct?CSTUB+10:15,cx=p[0]+ux*far,cy=p[1]+uy*far,w=s.no>9?17:13;
 const ec=e>0?s.col2:s.col;
 if(ct){const ex=p[0]+ux*CSTUB,ey=p[1]+uy*CSTUB,gid='cfade'+(++FADE);
 const gr=el('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse',x1:p[0],y1:p[1],x2:ex,y2:ey},defs);el('stop',{offset:0,'stop-color':ec,'stop-opacity':1},gr);el('stop',{offset:1,'stop-color':ec,'stop-opacity':0},gr);
-const stub=el('line',{x1:p[0],y1:p[1],x2:ex,y2:ey,stroke:'url(#'+gid+')','stroke-width':DIA.LW,'stroke-linecap':'butt'},g);
+const stub=el('line',{class:'fx','data-g':gid,x1:p[0],y1:p[1],x2:ex,y2:ey,stroke:'url(#'+gid+')','stroke-width':DIA.LW,'stroke-linecap':'butt'},g);
 // keep it under the stop circles so the last stop stays white
 const c1=g.querySelector('circle');if(c1)g.insertBefore(stub,c1);
-const tx=cx+(ux>=0?1:-1)*(w/2+5);el('text',{x:tx,y:cy+.5,'text-anchor':ux>=0?'start':'end','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-1.5)+'px;font-weight:600;fill:var(--muted);pointer-events:none'},g).textContent=ct;}
-el('rect',{x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,fill:ec,stroke:dark,'stroke-width':.8},g);
-el('text',{x:cx,y:cy+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-2.5)+'px;font-weight:800;fill:#fff;pointer-events:none'},g).textContent=s.no;});
+const tx=cx+(ux>=0?1:-1)*(w/2+5);el('text',{class:'al','data-a':[p[0],p[1],ux,uy,far+w/2+5,90].join(),x:tx,y:cy+.5,'text-anchor':ux>=0?'start':'end','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-1.5)+'px;font-weight:600;fill:var(--muted);pointer-events:none'},g).textContent=ct;}
+const ea=[p[0],p[1],ux,uy,far,90].join();el('rect',{class:'al','data-a':ea,x:cx-w/2,y:cy-DIA.GAP/2+.5,width:w,height:DIA.GAP-1,rx:(DIA.GAP-1)/2,fill:ec,stroke:dark,'stroke-width':.8},g);
+el('text',{class:'al','data-a':ea,x:cx,y:cy+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:'+(DIA.GAP-2.5)+'px;font-weight:800;fill:#fff;pointer-events:none'},g).textContent=s.no;});
 const hit=el('path',{d,fill:'none',stroke:'transparent','stroke-width':DIA.GAP,style:'cursor:pointer'},g);
 hit.addEventListener('pointerenter',()=>setHi(s.j));hit.addEventListener('pointerleave',()=>{setHi(null);tip.style.display='none';});
-hit.addEventListener('pointermove',e=>{const a=L.st[s.ends[0]%1000],b=L.st[s.ends[1]%1000];tip.innerHTML='<b>'+s.no+' · '+a+' to '+b+'</b><br>Stops at '+s.p[0].length+' stations · '+s.n.toLocaleString()+' services<br><span style="opacity:.75">Click for the timetable</span>';tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';});
+hit.addEventListener('pointermove',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const a=L.st[s.ends[0]%1000],b=L.st[s.ends[1]%1000];tip.innerHTML='<b>'+s.no+' · '+a+' to '+b+'</b><br>Stops at '+s.p[0].length+' stations · '+s.n.toLocaleString()+' services<br><span style="opacity:.75">Click for the timetable</span>';tip.style.display='block';const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';});
 hit.addEventListener('click',()=>open(s));});
 TAGS.forEach(t=>{const g=el('g',{style:'pointer-events:none'},svg);
 if(t.below&&t.lead)el('path',{d:'M'+t.x+' '+t.top+'V'+(t.ly-11),fill:'none','stroke-width':1.3,'stroke-dasharray':'3 3',style:'stroke:var(--muted)'},g);
 else if(!t.below)el('path',{d:'M'+(t.bx-t.side*5)+' '+(t.y0-4)+'H'+t.bx+'V'+(t.y1+4)+'H'+(t.bx-t.side*5)+'M'+t.bx+' '+t.ly+'H'+(t.side>0?t.lx-3:t.lx+t.W+3),fill:'none','stroke-width':1.3,style:'stroke:var(--muted)'},g);
-let x=t.lx;t.parts.forEach(q=>{if(q.c){el('rect',{x,y:t.ly-8,width:q.w,height:16,rx:8,fill:col(q.c)},g);el('text',{x:x+q.w/2,y:t.ly+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:10.5px;font-weight:800;fill:#fff'},g).textContent=q.c;}
-else el('text',{x,y:t.ly+.5,'dominant-baseline':'central',style:'font-size:12px;fill:var(--ink)'},g).textContent=q.t;x+=q.w+5;});});
+const gp=el('g',{class:'up','data-c':t.lx+','+t.ly,'data-w':t.parts.reduce((a,q)=>a+q.w+5,0)},g);let x=t.lx;t.parts.forEach(q=>{if(q.c){el('rect',{x,y:t.ly-8,width:q.w,height:16,rx:8,fill:col(q.c)},gp);el('text',{x:x+q.w/2,y:t.ly+.5,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:10.5px;font-weight:800;fill:#fff'},gp).textContent=q.c;}
+else el('text',{x,y:t.ly+.5,'dominant-baseline':'central',style:'font-size:12px;fill:var(--ink)'},gp).textContent=q.t;x+=q.w+5;});});
 // station names, angled
 nodes.forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const dn=below.has(n);
-const x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1]))+DIA.GAP/2+7:Math.min(...P.map(p=>p[1]))-DIA.GAP/2-7;
-const big=term.has(n);el('text',{x,y,transform:'rotate('+(dn?45:-45)+' '+x+' '+y+')','dominant-baseline':'central',style:'font-size:12.5px;fill:var(--ink);pointer-events:none'+(big?';font-weight:800':'')},svg).textContent=L.st[n%1000];});
+const x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1]))+DIA.GAP/2+7:Math.min(...P.map(p=>p[1]))-DIA.GAP/2-7,y2=dn?Math.min(...P.map(p=>p[1]))-DIA.GAP/2-7:Math.max(...P.map(p=>p[1]))+DIA.GAP/2+7;
+const big=term.has(n);el('text',{class:'stn','data-dn':dn?1:0,'data-y2':y2,x,y,transform:'rotate('+(dn?45:-45)+' '+x+' '+y+')','dominant-baseline':'central',style:'font-size:12.5px;fill:var(--ink);pointer-events:none'+(big?';font-weight:800':'')},svg).textContent=L.st[n%1000];});
+if(VERT())transpose(svg);
 // legend
 (Q.no?[...S].sort((a,b)=>a.no-b.no):S).forEach(s=>{const b=document.createElement('button');b.dataset.j=s.j;if(s.j===Q.sel)b.setAttribute('aria-pressed','true');
 b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span>'+(Q.legend?Q.legend(s.j):'<b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services</small>')+'</span>';
@@ -912,7 +998,7 @@ function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L
 const lab=document.createElement('span');lab.className='lab';lab.textContent='Branches';box.appendChild(lab);
 const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',brSel.size===0);all.onclick=()=>{brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
 L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]+'<small>'+b[1]+'</small>';bt.setAttribute('aria-pressed',brSel.has(i));bt.onclick=()=>{brSel.has(i)?brSel.delete(i):brSel.add(i);if(brSel.size===L.br.length)brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});}
-function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span>'+L.n;b.setAttribute('aria-pressed',i===cur);
+function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span><span class="nm">'+L.n+'</span>';b.title=L.n;b.setAttribute('aria-pressed',i===cur);
 b.onclick=()=>{cur=i;reset();[...ln.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i));brs();draw();};ln.appendChild(b);});}
 $('rare').onclick=()=>{showRare=!showRare;draw();};
 fetch('data/patterns.json?v='+PG.ver).then(r=>r.json()).then(j=>{ALL=j;ALL.T=[...(ALL.T||[]),...(ALL.M||[]),...(ALL.I||[])];ALL.I=[];ALL.M=[];D=ALL.T;md.innerHTML='';
@@ -930,7 +1016,9 @@ if(SAVED&&SAVED.ty)Object.assign(TY,SAVED.ty);if(SAVED&&!location.hash&&tab!=='m
 const ucOff=()=>{document.body.classList.remove('uc-on');document.getElementById('uc').hidden=true;document.querySelectorAll('.regions .soon').forEach(b=>b.setAttribute('aria-pressed','false'));if(typeof setTab==='function'&&typeof tab!=='undefined')setTab(tab);};
 document.querySelectorAll('.regions .soon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.regions .soon').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
  document.getElementById('ucn').textContent=b.dataset.r;document.getElementById('ucn2').textContent=b.dataset.r;document.getElementById('uc').hidden=false;document.body.classList.add('uc-on');document.body.classList.remove('maptab');scrollTo(0,0);});
-const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};}</script>
+const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};
+/* on a phone the picker is one sliding row: start it at the page you are on */
+const rg=document.querySelector('.regions'),here=me||document.querySelector('.regions [aria-current]');if(rg&&here&&rg.scrollWidth>rg.clientWidth)rg.scrollLeft=Math.max(0,here.offsetLeft-rg.offsetLeft-14);}</script>
 <script>{/* custom dropdowns: each <select> stays as the value holder (the page reads and sets it as before) and gets a button
  and list drawn like the station suggestions. New selects (the stop filters are rebuilt with each search) are picked up as they appear. */
 const VD=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'),ID=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'selectedIndex');

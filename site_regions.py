@@ -27,12 +27,16 @@ CSS='''/* state and territory picker: live sections are links, the rest open an 
 #uc p{color:var(--muted);font-size:15px;max-width:60ch}
 body.uc-on main>*:not(.regions):not(#uc){display:none!important}
 body.uc-on{overflow:auto!important}
+@media (max-width:640px){.regions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:2px 14px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+.regions::-webkit-scrollbar{display:none}.regions a,.regions button{padding:8px 13px;flex:none}.regions .maplink,.regions .credits{margin-left:0}.regions .credits{margin-right:24px}}
 '''
 JS='''<script>{/* state picker: an under-construction page for the states not built yet; the current state's button takes you back */
 const ucOff=()=>{document.body.classList.remove('uc-on');document.getElementById('uc').hidden=true;document.querySelectorAll('.regions .soon').forEach(b=>b.setAttribute('aria-pressed','false'));if(typeof setTab==='function'&&typeof tab!=='undefined')setTab(tab);};
 document.querySelectorAll('.regions .soon').forEach(b=>b.onclick=()=>{document.querySelectorAll('.regions .soon').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
  document.getElementById('ucn').textContent=b.dataset.r;document.getElementById('ucn2').textContent=b.dataset.r;document.getElementById('uc').hidden=false;document.body.classList.add('uc-on');document.body.classList.remove('maptab');scrollTo(0,0);});
-const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};}</script>
+const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.onclick=e=>{if(document.body.classList.contains('uc-on')){e.preventDefault();ucOff();}};
+/* on a phone the picker is one sliding row: start it at the page you are on */
+const rg=document.querySelector('.regions'),here=me||document.querySelector('.regions [aria-current]');if(rg&&here&&rg.scrollWidth>rg.clientWidth)rg.scrollLeft=Math.max(0,here.offsetLeft-rg.offsetLeft-14);}</script>
 '''
 def regions_html(here):
     items=''.join(f'<a href="{href(here,k)}"'+(' aria-current="page"' if k==here else '')+f'>{n}</a>' if k in LIVE else
