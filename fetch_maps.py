@@ -14,6 +14,7 @@ A source that fails is skipped; the script fails only if no map at all was downl
 """
 import sys, os, re, json, hashlib, subprocess, html, datetime
 from urllib.parse import urljoin, urlparse, unquote, quote
+from urllib import robotparser
 
 # (hub label, list of CKAN package_show addresses to try in order - the first that answers is used)
 SOURCES = [
@@ -28,9 +29,16 @@ SOURCES = [
 # PDF links whose text or address matches `include` (and not `exclude`) are downloaded. `follow` lets the reader
 # open linked sub-pages (up to `depth` steps, `max_pages` pages) to find maps one level down.
 WEB_SOURCES = [
-    {'hub': 'VIC', 'pages': ['https://transport.vic.gov.au/plan-a-journey/network-maps',
-                             'https://transport.vic.gov.au/plan-a-journey/network-maps/melbourne-public-transport-maps'],
-     'follow': r'transport\.vic\.gov\.au/plan-a-journey/network-maps/', 'depth': 2, 'max_pages': 40},
+    # The Victorian maps pages refuse automated requests, so the map files they link to are also listed directly.
+    # If a file moves, its download fails and shows in the log: update the address here.
+    {'hub': 'VIC', 'pinned_page': 'https://transport.vic.gov.au/plan-a-journey/network-maps', 'pinned': [
+        ('Victorian train network map', 'https://edge.sitecorecloud.io/stategovernc45d-cftw-production-c9ca/media/Project/TransportWebsite/Forms/Vic-Train-Network-Map-Sept-2026.pdf'),
+        ('Melbourne tram network map', 'https://edge.sitecorecloud.io/stategovernc45d-cftw-production-c9ca/media/Project/TransportWebsite/TransportWebsite/News-and-resources/Maps/tram/Melbourne-tram-network-map.pdf'),
+        ('Melbourne Free Tram Zone and City Circle map', 'https://edge.sitecorecloud.io/stategovernc45d-cftw-production-c9ca/media/Project/TransportWebsite/TransportWebsite/News-and-resources/Maps/tram/melbourne-free-tram-zone-and-city-circle-tram-map.pdf')],
+     'pages': ['https://transport.vic.gov.au/plan-a-journey/network-maps',
+                             'https://transport.vic.gov.au/plan-a-journey/network-maps/melbourne-public-transport-maps',
+                             'https://transport.vic.gov.au/plan-a-journey/maps/regional-victorian-public-transport-maps'],
+     'follow': r'transport\.vic\.gov\.au/plan-a-journey/(network-)?maps/', 'depth': 2, 'max_pages': 40},
     {'hub': 'QLD', 'pages': ['https://translink.com.au/plan-your-journey/maps']},
     {'hub': 'SA', 'pages': ['https://www.adelaidemetro.com.au/plan-a-trip/network-maps',
                             'https://adelaidemetro.com.au/Maps2/'],
@@ -130,6 +138,22 @@ def rank(r):
     return (d, stamp(r))
 
 
+_robots = {}
+
+
+def allowed(url):
+    """Respect each site's robots.txt for this fetcher."""
+    host = '{0.scheme}://{0.netloc}'.format(urlparse(url))
+    if host not in _robots:
+        rp = robotparser.RobotFileParser()
+        try:
+            rp.parse(curl(host + '/robots.txt').decode('utf-8', 'replace').splitlines())
+        except Exception:
+            rp.parse([])  # no robots.txt (or not readable): nothing is disallowed
+        _robots[host] = rp
+    return _robots[host].can_fetch(UA, url)
+
+
 def page_links(url):
     """(absolute href, link text) for every <a> on a page."""
     raw = curl(url).decode('utf-8', 'replace')
@@ -191,6 +215,8 @@ def crawl(src):
         if url in seen:
             continue
         seen.add(url)
+        if not allowed(url):
+            print('  page skipped (robots.txt)', url); continue
         try:
             _, links = page_links(url)
         except Exception:
@@ -200,7 +226,8 @@ def crawl(src):
             both = f'{text} {href}'
             if looks_like_file(href):
                 d = direct(href)
-                if inc.search(both) and not exc.search(both) and d not in found:
+                name_part = f'{text} {unquote(urlparse(href).path.split("/")[-1])}'
+                if inc.search(both) and not exc.search(name_part) and d not in found:
                     found[d] = (clean_title(text, href), d, url)
             elif follow and depth < src.get('depth', 1) and follow.search(href) and href not in seen:
                 queue.append((href.split('#')[0], depth + 1))
@@ -209,6 +236,8 @@ def crawl(src):
 
 def fetch_pdf(url, path):
     """Download url to path. Viewer pages (e.g. Widen share links) are opened and their PDF link followed once."""
+    if not allowed(url):
+        raise ValueError('robots.txt asks automated tools not to fetch this address')
     try:
         curl(url, path)
     except subprocess.CalledProcessError:
@@ -219,6 +248,8 @@ def fetch_pdf(url, path):
     raw = open(path, 'rb').read().decode('utf-8', 'replace')
     cands = re.findall(r'(https?:[^"\'\s<>]+?\.pdf[^"\'\s<>]*|https?:[^"\'\s<>]+?/download[^"\'\s<>]*)', html.unescape(raw).replace('\\/', '/'))
     for c in cands:
+        if not allowed(c):
+            continue
         try:
             curl(c, path)
             with open(path, 'rb') as f:
@@ -259,6 +290,10 @@ def main():
             return
         data = open(path, 'rb').read()
         sha = hashlib.sha256(data).hexdigest()
+        if any(m['sha256'] == sha for m in maps):
+            print('  same file as an earlier map, skipped:', name)
+            os.remove(path); used.discard(fn)
+            return
         old = prev.get(fn)
         same = bool(old and old.get('sha256') == sha)
         changed = old['changed'] if same else datetime.date.today().isoformat()
@@ -290,7 +325,7 @@ def main():
         if only and src['hub'] not in only:
             continue
         print(src['hub'], '(agency website)')
-        files = crawl(src)
+        files = crawl(src) + [(t, u, src.get('pinned_page', u)) for t, u in src.get('pinned', [])]
         print(f'  {len(files)} map files linked')
         for title, url, page in sorted(files):
             save(src['hub'], title, url, page)
