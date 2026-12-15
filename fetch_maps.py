@@ -13,7 +13,7 @@ If PREVIOUS_INDEX_URL (the maps.json from the last run) is given, maps whose fil
 A source that fails is skipped; the script fails only if no map at all was downloaded.
 """
 import sys, os, re, json, hashlib, subprocess, html, datetime
-from urllib.parse import urljoin, urlparse, unquote
+from urllib.parse import urljoin, urlparse, unquote, quote
 
 # (hub label, list of CKAN package_show addresses to try in order - the first that answers is used)
 SOURCES = [
@@ -55,8 +55,19 @@ MONTHS = {m: i for i, m in enumerate(
     'jan feb mar apr may jun jul aug sep oct nov dec'.split(), 1)}
 
 
+def status(url):
+    """HTTP status of url, for error messages."""
+    r = subprocess.run(['curl', '-s', '-o', '/dev/null', '-L', '-w', '%{http_code}', '--max-time', '60', '-A', UA, url],
+                       capture_output=True, text=True)
+    return r.stdout.strip() or '?'
+
+
+UA = 'Mozilla/5.0 (compatible; theodorotb.org map fetcher; +https://theodorotb.org)'
+
+
 def curl(url, out=None):
-    args = ['curl', '-sSfL', '--retry', '3', '--max-time', '300', '-A', 'Mozilla/5.0 (compatible; theodorotb.org map fetcher)']
+    url = quote(url, safe=":/?&=%#+~@!$,;*()'[]")
+    args = ['curl', '-sSfL', '--retry', '3', '--max-time', '300', '-A', UA]
     if out:
         subprocess.run(args + ['-o', out, url], check=True)
         return None
@@ -138,7 +149,26 @@ def looks_like_file(href):
             or '.widen.net/content/' in h)
 
 
+WIDEN = re.compile(r'^(https?://[^/]+\.widen\.net)/(?:s|view/pdf|content)/([a-z0-9]+)/(?:pdf/)?([^/?#]+?)(?:\.pdf)?(?:[?#].*)?$', re.I)
+
+
+def direct(href):
+    """Widen share and viewer links (translink.widen.net/s/ID/NAME) point at the file /content/ID/pdf/NAME.pdf."""
+    m = WIDEN.match(href)
+    return f'{m.group(1)}/content/{m.group(2)}/pdf/{m.group(3)}.pdf' if m else href
+
+
+def slug_title(href):
+    name = unquote(urlparse(href).path.rstrip('/').split('/')[-1])
+    name = re.sub(r'\.pdf$', '', name, flags=re.I)
+    name = re.sub(r'^(\d{2,4}[-_]?){1,3}[-_]+', '', name)  # leading dates such as 260907- or 2023-06-01---
+    name = re.sub(r'[-_]+', ' ', name).strip()
+    return name[:1].upper() + name[1:]
+
+
 def clean_title(text, href):
+    if WIDEN.match(href):
+        return slug_title(href)[:120]
     t = re.sub(r'\(?\b(pdf|download)\b[^)]*\)?', ' ', text, flags=re.I)
     t = re.sub(r'\b\d+(\.\d+)?\s*(kb|mb)\b', ' ', t, flags=re.I)
     t = re.sub(r'\b(view or download( the)?|click here( to)?|thumbnail\d*)\b', ' ', t, flags=re.I)
@@ -163,14 +193,15 @@ def crawl(src):
         seen.add(url)
         try:
             _, links = page_links(url)
-        except Exception as e:
-            print('  page failed', url, '-', e); continue
+        except Exception:
+            print('  page failed', url, '- HTTP', status(url)); continue
         print(f'  page {url}: {len(links)} links')
         for href, text in links:
             both = f'{text} {href}'
             if looks_like_file(href):
-                if inc.search(both) and not exc.search(both) and href not in found:
-                    found[href] = (clean_title(text, href), href, url)
+                d = direct(href)
+                if inc.search(both) and not exc.search(both) and d not in found:
+                    found[d] = (clean_title(text, href), d, url)
             elif follow and depth < src.get('depth', 1) and follow.search(href) and href not in seen:
                 queue.append((href.split('#')[0], depth + 1))
     return list(found.values())
@@ -178,7 +209,10 @@ def crawl(src):
 
 def fetch_pdf(url, path):
     """Download url to path. Viewer pages (e.g. Widen share links) are opened and their PDF link followed once."""
-    curl(url, path)
+    try:
+        curl(url, path)
+    except subprocess.CalledProcessError:
+        raise ValueError(f'HTTP {status(url)}')
     with open(path, 'rb') as f:
         if f.read(5) == b'%PDF-':
             return url
