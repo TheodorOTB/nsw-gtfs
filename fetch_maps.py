@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Download the current official network maps from the open-data hubs.
+"""Download the current official network maps from the open-data hubs and the transport agencies' websites.
 
-Usage: python3 fetch_maps.py OUTDIR [PREVIOUS_INDEX_URL]
+Usage: python3 fetch_maps.py OUTDIR [PREVIOUS_INDEX_URL] [STATES, e.g. NSW,QLD]
 
-Each source in SOURCES is a CKAN dataset. The script reads its resource list through the CKAN API
+NSW: each source in SOURCES is a CKAN dataset. The script reads its resource list through the CKAN API
 (package_show), keeps the PDFs that are still current (skips anything marked superseded or historic, and
-keeps only the newest copy of each map), downloads them into OUTDIR, and writes:
+keeps only the newest copy of each map). Other states: WEB_SOURCES lists each agency's maps pages, and the map
+PDFs linked from them are taken (those pages only show current maps). Everything is downloaded into OUTDIR with:
   OUTDIR/maps.json   - one entry per map: title, file, source page, effective date text, size, sha256, changed
   OUTDIR/index.html  - a plain list of the maps with links, newest changes first
 If PREVIOUS_INDEX_URL (the maps.json from the last run) is given, maps whose file changed are marked as new.
 A source that fails is skipped; the script fails only if no map at all was downloaded.
 """
 import sys, os, re, json, hashlib, subprocess, html, datetime
+from urllib.parse import urljoin, urlparse, unquote
 
 # (hub label, list of CKAN package_show addresses to try in order - the first that answers is used)
 SOURCES = [
@@ -20,6 +22,27 @@ SOURCES = [
         'https://data.nsw.gov.au/data/api/3/action/package_show?id=2-network-maps',
         'https://data.gov.au/data/api/3/action/package_show?id=nsw-2-network-maps',
     ]),
+]
+
+# Other states publish their maps on the agency websites, not on a data hub. Each entry lists the maps pages to read;
+# PDF links whose text or address matches `include` (and not `exclude`) are downloaded. `follow` lets the reader
+# open linked sub-pages (up to `depth` steps, `max_pages` pages) to find maps one level down.
+WEB_SOURCES = [
+    {'hub': 'VIC', 'pages': ['https://transport.vic.gov.au/plan-a-journey/network-maps',
+                             'https://transport.vic.gov.au/plan-a-journey/network-maps/melbourne-public-transport-maps'],
+     'follow': r'transport\.vic\.gov\.au/plan-a-journey/network-maps/', 'depth': 2, 'max_pages': 40},
+    {'hub': 'QLD', 'pages': ['https://translink.com.au/plan-your-journey/maps']},
+    {'hub': 'SA', 'pages': ['https://www.adelaidemetro.com.au/plan-a-trip/network-maps',
+                            'https://adelaidemetro.com.au/Maps2/'],
+     'follow': r'adelaidemetro\.com\.au/(plan-a-trip/network-maps|maps2?)/?[^?]*$', 'depth': 1},
+    {'hub': 'WA', 'pages': ['https://www.transperth.wa.gov.au/journey-planner/network-maps'],
+     'include': r'map|network|system'},
+    {'hub': 'TAS', 'pages': ['https://www.transport.tas.gov.au/public_transport/bus_timetables'],
+     'follow': r'transport\.tas\.gov\.au/public_transport/bus_timetables/', 'depth': 3, 'max_pages': 60},
+    {'hub': 'NT', 'pages': ['https://transport.nt.gov.au/public/bus/darwin',
+                            'https://nt.gov.au/driving/public-transport-cycling/public-bus-timetables-maps-darwin',
+                            'https://nt.gov.au/driving/public-transport-cycling/public-bus-timetables-maps-alice-springs'],
+     'include': r'map|interchange', 'exclude': r'school|timetable|walk|cycl'},
 ]
 
 # maps the hub still lists without saying they are superseded, but that a newer map has replaced
@@ -33,7 +56,7 @@ MONTHS = {m: i for i, m in enumerate(
 
 
 def curl(url, out=None):
-    args = ['curl', '-sSfL', '--retry', '3', '--max-time', '300', '-A', 'theodorotb.org map fetcher']
+    args = ['curl', '-sSfL', '--retry', '3', '--max-time', '300', '-A', 'Mozilla/5.0 (compatible; theodorotb.org map fetcher)']
     if out:
         subprocess.run(args + ['-o', out, url], check=True)
         return None
@@ -96,17 +119,123 @@ def rank(r):
     return (d, stamp(r))
 
 
+def page_links(url):
+    """(absolute href, link text) for every <a> on a page."""
+    raw = curl(url).decode('utf-8', 'replace')
+    out = []
+    for m in re.finditer(r'<a\b[^>]*?href\s*=\s*["\']([^"\'#][^"\']*)["\'][^>]*>(.*?)</a>', raw, re.S | re.I):
+        href = urljoin(url, html.unescape(m.group(1).strip()))
+        inner = m.group(2)
+        alt = re.search(r'(?:alt|title|aria-label)\s*=\s*["\']([^"\']+)', m.group(0) + inner, re.I)
+        text = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', inner))).strip()
+        out.append((href, text or (alt.group(1).strip() if alt else '')))
+    return raw, out
+
+
+def looks_like_file(href):
+    h = href.lower()
+    return ('.pdf' in h or '/pdf_file/' in h or '.widen.net/s/' in h or '.widen.net/view/' in h
+            or '.widen.net/content/' in h)
+
+
+def clean_title(text, href):
+    t = re.sub(r'\(?\b(pdf|download)\b[^)]*\)?', ' ', text, flags=re.I)
+    t = re.sub(r'\b\d+(\.\d+)?\s*(kb|mb)\b', ' ', t, flags=re.I)
+    t = re.sub(r'\b(view or download( the)?|click here( to)?|thumbnail\d*)\b', ' ', t, flags=re.I)
+    t = re.sub(r'[\[\]|]', ' ', t)
+    t = re.sub(r'\s+', ' ', t).strip(' -–,:')
+    if len(t) < 3:
+        t = re.sub(r'[-_]+', ' ', unquote(urlparse(href).path.rstrip('/').split('/')[-1]))
+        t = re.sub(r'\.pdf$', '', t, flags=re.I).strip()
+    return t[:120]
+
+
+def crawl(src):
+    """Map PDFs linked from an agency's maps pages: [(title, url, page)]."""
+    seen, queue, found = set(), [(u, 0) for u in src['pages']], {}
+    inc = re.compile(src.get('include', r'map|network|guide|interchange|locality|zone'), re.I)
+    exc = re.compile(src.get('exclude', r'timetable|fare|annual report|application|form\b|brochure|survey'), re.I)
+    follow = re.compile(src['follow'], re.I) if src.get('follow') else None
+    while queue and len(seen) < src.get('max_pages', 25):
+        url, depth = queue.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            _, links = page_links(url)
+        except Exception as e:
+            print('  page failed', url, '-', e); continue
+        print(f'  page {url}: {len(links)} links')
+        for href, text in links:
+            both = f'{text} {href}'
+            if looks_like_file(href):
+                if inc.search(both) and not exc.search(both) and href not in found:
+                    found[href] = (clean_title(text, href), href, url)
+            elif follow and depth < src.get('depth', 1) and follow.search(href) and href not in seen:
+                queue.append((href.split('#')[0], depth + 1))
+    return list(found.values())
+
+
+def fetch_pdf(url, path):
+    """Download url to path. Viewer pages (e.g. Widen share links) are opened and their PDF link followed once."""
+    curl(url, path)
+    with open(path, 'rb') as f:
+        if f.read(5) == b'%PDF-':
+            return url
+    raw = open(path, 'rb').read().decode('utf-8', 'replace')
+    cands = re.findall(r'(https?:[^"\'\s<>]+?\.pdf[^"\'\s<>]*|https?:[^"\'\s<>]+?/download[^"\'\s<>]*)', html.unescape(raw).replace('\\/', '/'))
+    for c in cands:
+        try:
+            curl(c, path)
+            with open(path, 'rb') as f:
+                if f.read(5) == b'%PDF-':
+                    return c
+        except Exception:
+            pass
+    raise ValueError('not a PDF, and no PDF link found on the page')
+
+
 def main():
     outdir = sys.argv[1]
+    only = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None
     prev = {}
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and sys.argv[2]:
         try:
             prev = {m['file']: m for m in json.loads(curl(sys.argv[2]))['maps']}
         except Exception as e:
             print('no previous index:', e)
     os.makedirs(outdir, exist_ok=True)
-    maps, used = [], set()
+    maps, used, done_urls = [], set(), set()
+
+    def save(hub, name, url, page, eff='', desc='', updated=''):
+        if url in done_urls:
+            return
+        done_urls.add(url)
+        fn = f'{hub.lower()}-{slug(name)}.pdf'
+        while fn in used:
+            fn = fn[:-4] + '-2.pdf'
+        used.add(fn)
+        path = os.path.join(outdir, fn)
+        try:
+            got = fetch_pdf(url, path)
+        except Exception as e:
+            print('  FAIL', name, url, '-', e)
+            used.discard(fn)
+            if os.path.exists(path): os.remove(path)
+            return
+        data = open(path, 'rb').read()
+        sha = hashlib.sha256(data).hexdigest()
+        old = prev.get(fn)
+        same = bool(old and old.get('sha256') == sha)
+        changed = old['changed'] if same else datetime.date.today().isoformat()
+        maps.append({'hub': hub, 'title': name, 'file': fn, 'effective': eff or effective({'name': name}),
+                     'description': desc, 'source': page, 'source_url': got, 'hub_updated': updated,
+                     'bytes': len(data), 'sha256': sha, 'changed': changed})
+        print('  OK  ', fn, f'{len(data) // 1024} KB', '' if same else '(new or updated)')
+
     for hub, urls in SOURCES:
+        if only and hub not in only:
+            continue
         print(hub)
         pkg = package(urls)
         if not pkg:
@@ -120,32 +249,18 @@ def main():
             if key not in best or rank(r) > rank(best[key]):
                 best[key] = r
         for r in sorted(best.values(), key=lambda r: (r.get('name') or '').lower()):
-            name = (r.get('name') or 'Map').strip()
-            fn = f'{hub.lower()}-{slug(name)}.pdf'
-            while fn in used:
-                fn = fn[:-4] + '-2.pdf'
-            used.add(fn)
-            path = os.path.join(outdir, fn)
-            try:
-                curl(r['url'], path)
-                with open(path, 'rb') as f:
-                    head = f.read(5)
-                if head != b'%PDF-':
-                    raise ValueError('not a PDF (the hub may need a login for this file)')
-            except Exception as e:
-                print('  FAIL', name, '-', e)
-                if os.path.exists(path): os.remove(path)
-                continue
-            data = open(path, 'rb').read()
-            sha = hashlib.sha256(data).hexdigest()
-            old = prev.get(fn)
-            same = bool(old and old.get('sha256') == sha)
-            changed = old['changed'] if same else datetime.date.today().isoformat()
-            maps.append({'hub': hub, 'title': name, 'file': fn, 'effective': effective(r),
-                         'description': (r.get('description') or '').strip(), 'source': page,
-                         'source_url': r['url'], 'hub_updated': stamp(r)[:10], 'bytes': len(data),
-                         'sha256': sha, 'changed': changed})
-            print('  OK  ', fn, f'{len(data) // 1024} KB', '' if same else '(new or updated)')
+            save(hub, (r.get('name') or 'Map').strip(), r['url'], page, effective(r),
+                 (r.get('description') or '').strip(), stamp(r)[:10])
+
+    for src in WEB_SOURCES:
+        if only and src['hub'] not in only:
+            continue
+        print(src['hub'], '(agency website)')
+        files = crawl(src)
+        print(f'  {len(files)} map files linked')
+        for title, url, page in sorted(files):
+            save(src['hub'], title, url, page)
+
     if not maps:
         sys.exit('no maps downloaded')
     maps.sort(key=lambda m: (m['hub'], m['title'].lower()))
@@ -157,7 +272,7 @@ def main():
         f'<tr><td>{html.escape(m["hub"])}</td><td><a href="{html.escape(m["file"])}">{html.escape(m["title"])}</a></td>'
         f'<td>{html.escape(m["effective"])}</td><td>{m["changed"]}</td><td>{m["bytes"] // 1024:,} KB</td>'
         f'<td><a href="{html.escape(m["source"])}">source</a></td></tr>'
-        for m in sorted(maps, key=lambda m: m['changed'], reverse=True))
+        for m in maps)
     open(os.path.join(outdir, 'index.html'), 'w').write(f'''<!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Official network maps</title>
@@ -165,7 +280,8 @@ def main():
 table{{border-collapse:collapse;width:100%}}td,th{{padding:.35rem .5rem;border-bottom:1px solid #ddd;text-align:left}}
 th{{font-weight:600}}td:nth-child(5){{text-align:right;white-space:nowrap}}</style>
 <h1>Official network maps</h1>
-<p>The current maps published on the transport open-data hubs, checked every night. Last checked {now}.
+<p>The current official public transport maps for NSW, Victoria, Queensland, South Australia, Western Australia,
+Tasmania and the Northern Territory, from the open-data hubs and the transport agencies' websites, checked every night. Last checked {now}.
 Maps are &copy; their publishers and shared under the licence shown on each source page.</p>
 <table><tr><th>Hub</th><th>Map</th><th>Effective</th><th>Updated here</th><th>Size</th><th></th></tr>
 {rows}
