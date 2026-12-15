@@ -22,6 +22,8 @@ SOURCES = [
     ]),
 ]
 
+# maps the hub still lists without saying they are superseded, but that a newer map has replaced
+REPLACED = re.compile(r'^Sydney Trains Network Map', re.I)  # replaced by the "Sydney Rail Network Map"
 OLD = re.compile(r'supersed|historic|no longer|replaced|archived', re.I)
 # a range like "23 Aug 2020 to 23 Oct 2021" or "20/12/2024 - 01/12/2025" marks a map that has ended
 RANGE = re.compile(r'\b(19|20)\d\d\b.{0,25}?\b(to|until|-|–)\s+\d{1,2}(st|nd|rd|th)?[ /.-]?\w*[ /.-]?(19|20)\d\d'
@@ -87,6 +89,13 @@ def stamp(r):
     return r.get('last_modified') or r.get('metadata_modified') or r.get('created') or ''
 
 
+def rank(r):
+    """Newer effective date first, then newer upload: picks the current copy among maps with the same title."""
+    e = effective(r).split()
+    d = (int(e[-1]), MONTHS[e[-2].lower()], int(e[0]) if len(e) == 3 else 1) if e else (0, 0, 0)
+    return (d, stamp(r))
+
+
 def main():
     outdir = sys.argv[1]
     prev = {}
@@ -105,10 +114,10 @@ def main():
         page = (pkg.get('url') or '').strip() or urls[0]
         best = {}
         for r in pkg.get('resources', []):
-            if not (is_pdf(r) and is_current(r)):
+            if not (is_pdf(r) and is_current(r)) or REPLACED.search((r.get('name') or '').strip()):
                 continue
             key = (base_title(r.get('name') or ''), 'no header' in (r.get('name') or '').lower())
-            if key not in best or stamp(r) > stamp(best[key]):
+            if key not in best or rank(r) > rank(best[key]):
                 best[key] = r
         for r in sorted(best.values(), key=lambda r: (r.get('name') or '').lower()):
             name = (r.get('name') or 'Map').strip()
