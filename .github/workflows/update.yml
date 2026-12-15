@@ -74,6 +74,11 @@ jobs:
       - name: Build the combined Australia map
         continue-on-error: true
         run: python3 build_combined_map.py site combined_map_template.html
+      - name: Copy the official network maps
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download maps -R ${{ github.repository }} -D site/maps --clobber
       - name: Build the credits page
         run: python3 build_credits.py site/credits.html
       - name: Keep old patterns.html links working
