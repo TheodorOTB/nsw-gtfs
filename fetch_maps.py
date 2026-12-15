@@ -349,8 +349,9 @@ def main():
 table{{border-collapse:collapse;width:100%}}td,th{{padding:.35rem .5rem;border-bottom:1px solid #ddd;text-align:left}}
 th{{font-weight:600}}td:nth-child(5){{text-align:right;white-space:nowrap}}</style>
 <h1>Official network maps</h1>
-<p>The current official public transport maps for NSW, Victoria, Queensland, South Australia, Western Australia,
-Tasmania and the Northern Territory, from the open-data hubs and the transport agencies' websites, checked every night. Last checked {now}.
+<p>The current official public transport maps from the open-data hubs and the transport agencies' websites,
+checked every night. Some agencies' websites refuse automated requests or ask automated tools not to download their
+maps; those maps are not included. Last checked {now}.
 Maps are &copy; their publishers and shared under the licence shown on each source page.</p>
 <table><tr><th>Hub</th><th>Map</th><th>Effective</th><th>Updated here</th><th>Size</th><th></th></tr>
 {rows}
