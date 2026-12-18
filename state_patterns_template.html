@@ -663,6 +663,18 @@ if(!(u in s.at))s.at[u]=op[0];s.at[w]=op[op.length-1];}});
 return{X,Y,E,below,loopN,byRank,DC:LAY.DC};};
 // try the layout's choices the other way round until nothing overlaps (or nothing better turns up)
 const {X,Y,E,below,loopN,byRank}=untangle(L,S,build,used);
+// close up empty stretches: where nothing sits across the diagram (no station, station name or level run of line)
+// for a long way up or down, that gap shrinks to a set height; the up-and-down links just get shorter
+{const G=DIA.GAP,occ=[],term=new Set(S.flatMap(s=>[s.path[0],s.path[s.path.length-1]]));
+ S.forEach(s=>{for(let i=1;i<s.line.length;i++){const a=s.line[i-1],b=s.line[i];if(Math.abs(a[1]-b[1])<.5)occ.push([a[1]-G,a[1]+G]);}});
+ [...used].forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const lo=Math.min(...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1]));
+  const w=textW(L.st[n%1000],term.has(n)?800:400)*12.5/12*.71+G+16;occ.push(below.has(n)?[lo-G,hi+w]:[lo-w,hi+G]);});
+ occ.sort((a,b)=>a[0]-b[0]);const M=[];occ.forEach(r=>{const z=M[M.length-1];if(z&&r[0]<=z[1])z[1]=Math.max(z[1],r[1]);else M.push([r[0],r[1]]);});
+ // a gap keeps room for the bends of whatever runs up or down through it (a wide bundle turns on a wide curve)
+ const V=[];S.forEach(s=>{for(let i=1;i<s.line.length;i++){const a=s.line[i-1],b=s.line[i];if(Math.abs(a[1]-b[1])>=.5)V.push([Math.min(a[1],b[1]),Math.max(a[1],b[1]),(a[2]||DIA.R)+(b[2]||DIA.R)]);}});
+ const MAXG=DIA.R*2+40,cuts=[];for(let i=1;i<M.length;i++){const lo=M[i-1][1],hi=M[i][0],g=hi-lo;let keep=MAXG;V.forEach(v=>{if(v[0]<=lo+1&&v[1]>=hi-1)keep=Math.max(keep,v[2]-((v[1]-v[0])-g)+8);});if(g>keep)cuts.push([lo,hi,g-keep]);}
+ if(cuts.length){const f=y=>{let d=0;for(const [a,b,c] of cuts){if(y>=b)d+=c;else if(y>a)d+=c*(y-a)/(b-a);}return y-d;},done=new Set();
+  const mv=p=>{if(!p||done.has(p))return;done.add(p);p[1]=f(p[1]);};S.forEach(s=>{s.line.forEach(mv);Object.values(s.at).forEach(mv);});}}
 const nodes=[...used].filter(n=>n in X);
 // svg size
 // "continues as" tags where patterns start or finish at Central
@@ -693,7 +705,7 @@ S.forEach(s=>{s.cont=Q.cont&&s.line.length>1?Q.cont(s.j):'';s.from=Q.from&&s.lin
 if(s.cont){const p=s.line[s.line.length-1],q=s.line[s.line.length-2],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;s.cu=[(p[0]-q[0])/l,(p[1]-q[1])/l];s.cw=textW(s.cont,600)*(DIA.GAP-1.5)/12;}
 if(s.from){const p=s.line[0],q=s.line[1],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;s.fu=[(p[0]-q[0])/l,(p[1]-q[1])/l];s.fw=textW(s.from,600)*(DIA.GAP-1.5)/12;}});
 const all=[];S.forEach(s=>{all.push(...s.line);if(s.cont){const p=s.line[s.line.length-1],L2=CSTUB+30+s.cw;all.push([p[0]+s.cu[0]*L2,p[1]+s.cu[1]*L2],[p[0]+(s.cu[0]>=0?L2:-L2),p[1]]);}
-if(s.from){const p=s.line[0],L2=CSTUB+30+s.fw;all.push([p[0]+s.fu[0]*L2,p[1]+s.fu[1]*L2],[p[0]+(s.fu[0]>=0?L2:-L2),p[1]]);}});TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
+if(s.from){const p=s.line[0],L2=CSTUB+30+s.fw;all.push([p[0]+s.fu[0]*L2,p[1]+s.fu[1]*L2],[p[0]+(s.fu[0]>=0?L2:-L2),p[1]]);}});TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20,P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const dn=below.has(n),x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1])):Math.min(...P.map(p=>p[1]));all.push([x+w,y+(dn?1:-1)*(DIA.GAP/2+w)]);});
 const x0=Math.min(...all.map(p=>p[0]))-40,y0=Math.min(...all.map(p=>p[1]))-16,x1=Math.max(...all.map(p=>p[0]))+40,y1=Math.max(...all.map(p=>p[1]))+16;
 const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);const defs=el('defs',{},svg);
 const setHi=j0=>{const keep=Q.sel>=0&&S.some(s=>s.j===Q.sel)?Q.sel:null,on=j=>j===j0||j===keep;svg.classList.toggle('focus',j0!=null||keep!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',on(+g.dataset.j)));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',on(+b.dataset.j)));};

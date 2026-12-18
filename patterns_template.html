@@ -47,6 +47,7 @@ h1{font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6p
 .lines button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--c);background:transparent;color:var(--ink);padding:7px 12px 7px 10px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:8px}
 .lines button .code{background:var(--c);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:800}
 img.sym{height:1.35em;width:auto;vertical-align:-.32em;margin-right:3px}.lines button img.sym{height:20px;vertical-align:middle}.lines button .badge{display:inline-flex;gap:2px;background:#fff;border-radius:6px;padding:1px}
+.rn{display:inline-block;font-size:12px;font-weight:800;border:1px solid var(--rule);border-radius:4px;padding:0 5px;margin:0 4px 0 2px;vertical-align:middle}
 .ot{display:inline-flex;gap:2px;margin-right:6px;vertical-align:middle}.ot img.sym{height:18px;vertical-align:middle;margin:0}.dd-btn .ot img.sym{height:18px}
 .lines button[aria-pressed="true"]{background:var(--c);color:#fff}
 .lines button[aria-pressed="true"] .code{background:#fff;color:var(--c)}
@@ -306,7 +307,7 @@ const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydne
 const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra',T7:'Towards Lidcombe/Central'};
 const THRU={CCN:[[2,3]],SCO:[[0,1],[1,2],[2,3]],HUN:[[0,1]]};
 const RH=24,CW=34,HH=34,SH=28,NS='http://www.w3.org/2000/svg';
-let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,both=false,byRoute=false,showRare=false;
+let brSel=new Set(),rtSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,both=false,byRoute=false,showRare=false;
 const $=id=>document.getElementById(id);
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
 function rows(L){const r=[];let y=HH;const secs=flip?[...L.sec].reverse():L.sec;secs.forEach(([t,a,b])=>{if(L.sec.length>1){r.push({h:1,t:flip?t.split(' – ').reverse().join(' – '):t,y});y+=SH;}const ids=[];for(let i=a;i<=b;i++)ids.push(i);if(flip)ids.reverse();ids.forEach(i=>{r.push({i,y});y+=RH;});});return{r,H:y+10};}
@@ -316,6 +317,7 @@ function visible(L){
 let v=L.p.map((p,j)=>j);if(PAGES[L.k]){const pg=pageSel[L.k]||PAGES[L.k][0][0];v=v.filter(j=>pageOf(L,j).includes(pg));}
 if(L.br&&brSel.size){const sets=L.br.map(b=>new Set(b[2]));const ex=sets.map((s,i)=>new Set([...s].filter(x=>!sets.some((o,j)=>j!==i&&o.has(x)))));
 v=v.filter(j=>{const st=L.p[j][0];return[...brSel].some(i=>st.some(x=>ex[i].has(x))||st.every(x=>sets[i].has(x)));});}
+if(L.rt&&rtSel.size)v=v.filter(j=>(L.p[j][7]||[]).some(i=>rtSel.has(i)));
 const pool=v,reg=j=>{const r=L.p[j][6];return!r||r[0]||r[1];};const rare=pool.filter(j=>!reg(j));if(!showRare)v=v.filter(j=>reg(j)||j===sel);
 return{v,rare:rare.length};}
 function straight(L,u,v,su,sv){if(L.adj){const a=Math.min(u,v),b=Math.max(u,v);for(let i=a;i<b;i++)if(!L.adj[i])return false;return true;}
@@ -658,6 +660,18 @@ if(!(u in s.at))s.at[u]=op[0];s.at[w]=op[op.length-1];}});
 return{X,Y,E,below,loopN,byRank,DC:LAY.DC};};
 // try the layout's choices the other way round until nothing overlaps (or nothing better turns up)
 const {X,Y,E,below,loopN,byRank}=untangle(L,S,build,used);
+// close up empty stretches: where nothing sits across the diagram (no station, station name or level run of line)
+// for a long way up or down, that gap shrinks to a set height; the up-and-down links just get shorter
+{const G=DIA.GAP,occ=[],term=new Set(S.flatMap(s=>[s.path[0],s.path[s.path.length-1]]));
+ S.forEach(s=>{for(let i=1;i<s.line.length;i++){const a=s.line[i-1],b=s.line[i];if(Math.abs(a[1]-b[1])<.5)occ.push([a[1]-G,a[1]+G]);}});
+ [...used].forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const lo=Math.min(...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1]));
+  const w=textW(L.st[n%1000],term.has(n)?800:400)*12.5/12*.71+G+16;occ.push(below.has(n)?[lo-G,hi+w]:[lo-w,hi+G]);});
+ occ.sort((a,b)=>a[0]-b[0]);const M=[];occ.forEach(r=>{const z=M[M.length-1];if(z&&r[0]<=z[1])z[1]=Math.max(z[1],r[1]);else M.push([r[0],r[1]]);});
+ // a gap keeps room for the bends of whatever runs up or down through it (a wide bundle turns on a wide curve)
+ const V=[];S.forEach(s=>{for(let i=1;i<s.line.length;i++){const a=s.line[i-1],b=s.line[i];if(Math.abs(a[1]-b[1])>=.5)V.push([Math.min(a[1],b[1]),Math.max(a[1],b[1]),(a[2]||DIA.R)+(b[2]||DIA.R)]);}});
+ const MAXG=DIA.R*2+40,cuts=[];for(let i=1;i<M.length;i++){const lo=M[i-1][1],hi=M[i][0],g=hi-lo;let keep=MAXG;V.forEach(v=>{if(v[0]<=lo+1&&v[1]>=hi-1)keep=Math.max(keep,v[2]-((v[1]-v[0])-g)+8);});if(g>keep)cuts.push([lo,hi,g-keep]);}
+ if(cuts.length){const f=y=>{let d=0;for(const [a,b,c] of cuts){if(y>=b)d+=c;else if(y>a)d+=c*(y-a)/(b-a);}return y-d;},done=new Set();
+  const mv=p=>{if(!p||done.has(p))return;done.add(p);p[1]=f(p[1]);};S.forEach(s=>{s.line.forEach(mv);Object.values(s.at).forEach(mv);});}}
 const nodes=[...used].filter(n=>n in X);
 // svg size
 // "continues as" tags where patterns start or finish at Central
@@ -685,7 +699,7 @@ S.forEach(s=>{s.cont=Q.cont&&s.line.length>1?Q.cont(s.j):'';s.from=Q.from&&s.lin
 if(s.cont){const p=s.line[s.line.length-1],q=s.line[s.line.length-2],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;s.cu=[(p[0]-q[0])/l,(p[1]-q[1])/l];s.cw=textW(s.cont,600)*(DIA.GAP-1.5)/12;}
 if(s.from){const p=s.line[0],q=s.line[1],l=Math.hypot(p[0]-q[0],p[1]-q[1])||1;s.fu=[(p[0]-q[0])/l,(p[1]-q[1])/l];s.fw=textW(s.from,600)*(DIA.GAP-1.5)/12;}});
 const all=[];S.forEach(s=>{all.push(...s.line);if(s.cont){const p=s.line[s.line.length-1],L2=CSTUB+30+s.cw;all.push([p[0]+s.cu[0]*L2,p[1]+s.cu[1]*L2],[p[0]+(s.cu[0]>=0?L2:-L2),p[1]]);}
-if(s.from){const p=s.line[0],L2=CSTUB+30+s.fw;all.push([p[0]+s.fu[0]*L2,p[1]+s.fu[1]*L2],[p[0]+(s.fu[0]>=0?L2:-L2),p[1]]);}});TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20;all.push([X[n]+w,Y[n]+(below.has(n)?1:-1)*(BW/2+w)]);});
+if(s.from){const p=s.line[0],L2=CSTUB+30+s.fw;all.push([p[0]+s.fu[0]*L2,p[1]+s.fu[1]*L2],[p[0]+(s.fu[0]>=0?L2:-L2),p[1]]);}});TBOX.forEach(b=>all.push([b[0],b[1]],[b[2],b[3]]));nodes.forEach(n=>{const w=textW(L.st[n%1000],800)*.71+20,P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const dn=below.has(n),x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1])):Math.min(...P.map(p=>p[1]));all.push([x+w,y+(dn?1:-1)*(DIA.GAP/2+w)]);});
 const x0=Math.min(...all.map(p=>p[0]))-40,y0=Math.min(...all.map(p=>p[1]))-16,x1=Math.max(...all.map(p=>p[0]))+40,y1=Math.max(...all.map(p=>p[1]))+16;
 const svg=el('svg',{width:x1-x0,height:y1-y0,viewBox:[x0,y0,x1-x0,y1-y0].join(' '),role:'img','aria-label':'Line diagram of stopping patterns'},box);const defs=el('defs',{},svg);
 const setHi=j0=>{const keep=Q.sel>=0&&S.some(s=>s.j===Q.sel)?Q.sel:null,on=j=>j===j0||j===keep;svg.classList.toggle('focus',j0!=null||keep!=null);svg.querySelectorAll('g.str').forEach(g=>g.classList.toggle('hi',on(+g.dataset.j)));lg.querySelectorAll('button').forEach(b=>b.classList.toggle('hi',on(+b.dataset.j)));};
@@ -738,7 +752,7 @@ const big=term.has(n);el('text',{class:'stn','data-dn':dn?1:0,'data-y2':y2,x,y,t
 if(VERT())transpose(svg);
 // legend
 (Q.no?[...S].sort((a,b)=>a.no-b.no):S).forEach(s=>{const b=document.createElement('button');b.dataset.j=s.j;if(s.j===Q.sel)b.setAttribute('aria-pressed','true');
-b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span>'+(Q.legend?Q.legend(s.j):'<b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services'+(s.one?' · <b>only '+dirNames(L)[s.one>0?dd:1-dd].replace(/^Towards/,'towards')+'</b>':'')+'</small>')+'</span>';
+b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span>'+(Q.legend?Q.legend(s.j):'<b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services'+(L.rt&&s.p[7]?' · <b>'+s.p[7].map(i=>esc(L.rt[i][0])).join(', ')+'</b>':'')+(s.one?' · <b>only '+dirNames(L)[s.one>0?dd:1-dd].replace(/^Towards/,'towards')+'</b>':'')+'</small>')+'</span>';
 b.onmouseenter=()=>setHi(s.j);b.onmouseleave=()=>setHi(null);b.onclick=()=>open(s);lg.appendChild(b);});
 setHi(null);svg.addEventListener('click',e=>{if(e.target===svg&&Q.sel>=0)Q.clear();});}
 
@@ -757,7 +771,7 @@ const ds=$('dirs');ds.innerHTML='';
 [0,1].forEach(d=>{const r0=p[3].find(t=>t[0]===d);const k=p[3].filter(t=>t[0]===d).length;if(!k)return;const lab=OUT[L.k]?(d?IN[L.k]:OUT[L.k]):'To '+L.st[r0[1][r0[1].length-1]];const bt=document.createElement('button');bt.textContent=lab+' ('+k+')';bt.setAttribute('aria-pressed',d===dir);bt.onclick=()=>{dir=d;tt();};ds.appendChild(bt);});
 const tr=p[3].filter(t=>t[0]===dir);const tb=$('tbl');tb.innerHTML='';if(!tr.length)return;
 const order=tr[0][1];
-let h='<thead><tr><th>Days</th>'+tr.map(t=>'<th>'+t[3]+'</th>').join('')+'</tr></thead><tbody>';
+let h='<thead><tr><th>Days</th>'+tr.map(t=>'<th>'+t[3]+(L.rt&&t[5]!=null?'<br><b>'+esc(L.rt[t[5]][0])+'</b>':'')+'</th>').join('')+'</tr></thead><tbody>';
 order.forEach(s=>{h+='<tr'+(s===row?' class="hl"':'')+'><th scope="row">'+L.st[s]+'</th>'+tr.map(t=>{const k=t[1].indexOf(s);return '<td>'+(k<0?'':hm(t[2][k]))+'</td>';}).join('')+'</tr>';});
 tb.innerHTML=h+'</tbody>';
 }
@@ -780,7 +794,7 @@ try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}}
 addEventListener('pagehide',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState();});
 const TY={search:0,lines:0};
 let JN=[],JR=null,jsel=-1,NXY={},F0=0,DB=[],ONW=false,ONB=false,SKP=false;
-const lineOf=k=>{for(const m of 'TILFR')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
+const lineOf=k=>{if(String(k).startsWith('rt:')){const n=k.slice(3);for(const L of ALL.R||[])if((L.rt||[]).some(x=>x[0]===n))return L;return null;}for(const m of 'TILFR')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
 // stations offered in the boxes: every station, or only the chosen line's
 // the network a search is on: one must be chosen first; the station and line lists then offer only that network's
 const modeOK=m=>MODES.some(x=>x[0]===m&&(ALL[m]||[]).length);
@@ -790,7 +804,8 @@ const lineMode=k=>{for(const x of MODES)if((ALL[x[0]]||[]).some(L=>L.k===k))retu
 function fillModes(){$('jpmd').innerHTML='<option value="">Choose a mode</option>'+MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>'<option value="'+x[0]+'" data-m="'+x[0]+'">'+esc(x[1])+'</option>').join('');}
 function fillLines(){const ls=$('jpln'),v=ls.value,m=$('jpmd').value;ls.innerHTML='<option value="">Any line</option>';
  MODES.filter(x=>(!m||x[0]===m)&&(ALL[x[0]]||[]).length).forEach(([mm,lab])=>{let par=ls;if(!m){par=document.createElement('optgroup');par.label=lab;ls.appendChild(par);}
-  ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.dataset.k=L.k;o.textContent=L.n.toLowerCase().includes(kc(L.k).toLowerCase())?L.n:kc(L.k)+' '+L.n;par.appendChild(o);});});
+  ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.dataset.k=L.k;o.textContent=L.n.toLowerCase().includes(kc(L.k).toLowerCase())?L.n:kc(L.k)+' '+L.n;par.appendChild(o);
+  if(m==='R'&&L.rt)[...L.rt].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).forEach(([n,d])=>{const q=document.createElement('option');q.value='rt:'+n;q.textContent='   '+n+(d?' · '+d:'');par.appendChild(q);});});});
  if([...ls.options].some(o=>o.value===v))ls.value=v;}
 const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):MN();};
 function jpInit(){const s=new Set();for(const m of 'ITLFR')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
@@ -853,8 +868,9 @@ if(m!=='F'&&!L.mt){const o=[n[0]];for(let i=1;i<n.length;i++)if(n[i]!==n[i-1])o.
 CRS.set(k,n);return n;}
 const XC=new Map();function xcourse(X){if(XC.has(X))return XC.get(X);const N=X.st,o=[N[0]];for(let i=1;i<N.length;i++)if(N[i]!==N[i-1])o.push(...fill(N[i-1],N[i]).slice(1));XC.set(X,o);return o;}
 function jpSearch(A,B,day,date,line,onw,onb){const G=new Map();
-for(const m of jpModes())for(const L of ALL[m]||[]){if(line&&L.k!==line)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
-L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;
+const RTN=line&&String(line).startsWith('rt:')?line.slice(3):null;
+for(const m of jpModes())for(const L of ALL[m]||[]){if(line&&!RTN&&L.k!==line)continue;const RTI=RTN?(L.rt||[]).findIndex(x=>x[0]===RTN):-1;if(RTN&&RTI<0)continue;const ia=A==='*'?-1:L.st.indexOf(A),ib=B==='*'?-1:L.st.indexOf(B);if((ia<0&&A!=='*')||(ib<0&&B!=='*'))continue;
+L.p.forEach(p=>{const fp0=p[4]||p[0];p[3].forEach(r=>{const [d,ids,tm,lab]=r;if(RTN&&r[5]!==RTI)return;
 let bi=-1,bj=-1;if(A==='*'&&B==='*'){bi=0;bj=ids.length-1;}else if(A==='*'){const j=ids.indexOf(ib);if(j>0){bi=0;bj=j;}}else if(B==='*'){const i=ids.indexOf(ia);if(i>=0&&i<ids.length-1){bi=i;bj=ids.length-1;}}else for(let i=0;i<ids.length;i++){if(ids[i]!==ia)continue;const j=ids.indexOf(ib,i+1);if(j>=0&&(bi<0||j-i<bj-bi)){bi=i;bj=j;}}
 if(bi<0||!onDay(r,day,date))return;
 // with onward stops on, follow the service past the destination to the end of its trip
@@ -866,8 +882,8 @@ for(let k0=0;k0<fp.length;k0++){if(fp[k0]!==ids[bs])continue;const k1=fp.indexOf
 if(!path)path=st;
 let pn=path.map(i=>L.st[i]);const sn=st.map(i=>L.st[i]);if(m!=='F'&&!L.mt){const f=[pn[0]];for(let i=1;i<pn.length;i++)if(pn[i]!==pn[i-1])f.push(...fill(pn[i-1],pn[i]).slice(1));pn=f;}const key=pn.join('>')+'|'+sn.join('>');
 if(!G.has(key)){const ab=bj-bs,aa=bi-bs,pa=Math.max(0,pn.indexOf(sn[aa])),pb=pn.indexOf(sn[ab],pa+1);G.set(key,{path:pn,stops:sn,aa,ab,pa,pab:pb>0?pb:pn.length-1,runs:[],lines:new Map(),cont:new Map(),from:new Map(),reg:false,seen:new Set()});}
-const g=G.get(key),rk=L.k+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
-g.runs.push({k:L.k,dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]],orig:L.st[ids[0]],course:()=>course(L,p,d,m)});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
+const g=G.get(key),rk=L.k+'|'+(L.rt&&r[5]!=null?r[5]:'')+'|'+ts.join(',')+'|'+lab;if(g.seen.has(rk))return;g.seen.add(rk);
+g.runs.push({k:L.k,rn:L.rt&&r[5]!=null?L.rt[r[5]][0]:'',dep:ts[0],arr:ts[ts.length-1],ts,lab,full:ids.map(i=>L.st[i]),ftm:tm,dest:L.st[ids[ids.length-1]],orig:L.st[ids[0]],course:()=>course(L,p,d,m)});g.lines.set(L.k,(g.lines.get(L.k)||0)+1);
 // (a City Circle loop can start or end at the chosen station itself: that is not somewhere else to name)
 if(be<ids.length-1){const dn=L.st[ids[ids.length-1]];if(dn!==B)g.cont.set(dn,(g.cont.get(dn)||0)+1);}
 if(bs>0){const on=L.st[ids[0]];if(on!==A)g.from.set(on,(g.from.get(on)||0)+1);}
@@ -983,12 +999,12 @@ const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
 colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,splitOf:j=>{const g=F[j];if(!g.runs.length||!g.runs.every(r=>r.k2))return null;const top=f=>{const c=new Map();g.runs.forEach(r=>c.set(f(r),(c.get(f(r))||0)+1));return[...c].sort((a,b)=>b[1]-a[1])[0][0];};
  const via=top(r=>r.via),occ=top(r=>r.jocc);return ix.has(via)?{id:ix.get(via),occ,c1:col(top(r=>r.k)),c2:col(top(r=>r.k2))}:null;},from:j=>F[j].fromTxt,after:JR.onw?ix.get(JR.B):null,before:JR.onb?ix.get(JR.A):null,
-open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>codeTag(l)).join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.runs.some(r=>r.k2)?'<span class="cont"> · '+esc([...new Set(g.runs.filter(r=>r.k2).map(r=>'same train continues '+r.k+' → '+r.k2+' at '+r.via))].join(', '))+'</span>':'')+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
+open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>codeTag(l)).join('')+([...new Set(g.runs.map(r=>r.rn).filter(Boolean))].map(n=>'<b class="rn">'+esc(n)+'</b>').join(''))+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.runs.some(r=>r.k2)?'<span class="cont"> · '+esc([...new Set(g.runs.filter(r=>r.k2).map(r=>'same train continues '+r.k+' → '+r.k2+' at '+r.via))].join(', '))+'</span>':'')+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
 $('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+(A==='*'?'Arrivals':'Departures')+' from '+fromTxt()+toTxt()+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
 let h='<thead><tr><th>Pattern</th><th>Line</th>'+(A==='*'?'<th>From</th>':'')+'<th>To</th><th>Departs '+(A==='*'?'origin':esc(A))+'</th><th>Arrives '+(B==='*'?'at destination':esc(B))+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
-list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l">'+codeTag(r.k)+(r.k2?'<span class="thru" title="Same train: continues as '+esc(r.k2)+' from '+esc(r.via)+'">›</span>'+codeTag(r.k2):'')+'</td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
+list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l">'+codeTag(r.k)+(r.rn?'<b class="rn">'+esc(r.rn)+'</b>':'')+(r.k2?'<span class="thru" title="Same train: continues as '+esc(r.k2)+' from '+esc(r.via)+'">›</span>'+codeTag(r.k2):'')+'</td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
 $('jpt').innerHTML=h+'</tbody>';
 const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.createElement('button');b.textContent='Show all '+list.length.toLocaleString()+' departures';b.onclick=()=>{JR.all=true;jpTable(F);};mb.appendChild(b);}
 // stop-by-stop times for the selected pattern
@@ -1095,8 +1111,13 @@ document.querySelectorAll('.tabs button').forEach((b,i,all)=>{b.onclick=()=>{set
 b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const n=all[(i+d+all.length)%all.length];n.focus();n.click();};});
 addEventListener('resize',fitMap);
 const ln=$('lines'),md=$('modes');
-const reset=()=>{sel=-1;row=-1;brSel=new Set();$('tt').hidden=true;};
-function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L.br.length>1);if(box.hidden)return;
+const reset=()=>{sel=-1;row=-1;brSel=new Set();rtSel=new Set();$('tt').hidden=true;};
+function brs(){const L=D[cur],box=$('brs');box.innerHTML='';
+if(L.rt){box.hidden=L.rt.length<2;if(box.hidden)return;const lab=document.createElement('span');lab.className='lab';lab.textContent='Bus routes';box.appendChild(lab);
+ const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',rtSel.size===0);all.onclick=()=>{rtSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
+ L.rt.forEach(([n,d],i)=>{const bt=document.createElement('button');bt.innerHTML='<b>'+esc(n)+'</b>'+(d?'<small>'+esc(d)+'</small>':'');bt.title=n+(d?': '+d:'');bt.setAttribute('aria-pressed',rtSel.has(i));
+  bt.onclick=()=>{rtSel.has(i)?rtSel.delete(i):rtSel.add(i);if(rtSel.size===L.rt.length)rtSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});return;}
+box.hidden=!(L.br&&L.br.length>1);if(box.hidden)return;
 const lab=document.createElement('span');lab.className='lab';lab.textContent='Branches';box.appendChild(lab);
 const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',brSel.size===0);all.onclick=()=>{brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
 L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]+'<small>'+b[1]+'</small>';bt.setAttribute('aria-pressed',brSel.has(i));bt.onclick=()=>{brSel.has(i)?brSel.delete(i):brSel.add(i);if(brSel.size===L.br.length)brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});}

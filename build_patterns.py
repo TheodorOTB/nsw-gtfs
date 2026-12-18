@@ -317,12 +317,20 @@ def build(tlist,phys,fixed=None,gnb=None):
             if not a: sec.append([lay[s0]+' – '+lay[i] if i>s0 else lay[s0],s0,i]); s0=i+1
         sec.append([lay[s0]+' – '+lay[-1] if len(lay)-1>s0 else lay[s0],s0,len(lay)-1])
     idx={s:i for i,s in enumerate(lay)}; Pt={}
+    # replacement buses: which bus route (20T4, 39T1 ...) each run is, so pages can name and search by route
+    RT=[];rti={}
+    def rname(t):
+        r=routes[trips[t]['route_id']]
+        if want[r['route_id']]!='R': return None
+        k=r['route_short_name']
+        if k not in rti: rti[k]=len(RT); RT.append([k,'' if r['route_long_name'].strip().lower() in ('','unknown') else r['route_long_name'].strip()])
+        return rti[k]
     for t in tlist:
         l=seq[t]; names=tuple(x[1] for x in l); ids=[idx[n] for n in names]; tm=[mins(x[3] or x[2]) for x in l]
         o=orient[names]; e=Pt.setdefault(tuple(sorted(set(ids))),{'c':[0,0],'path':None,'runs':{}})
         ds=tdays(t); e['c'][o]+=len(ds); e.setdefault('dd',[set(),set()])[o].update(ds)
         if o==0 and e['path'] is None: e['path']=ids
-        e['runs'].setdefault((o,tuple(ids),tuple(tm)),set()).update(ds)
+        e['runs'].setdefault((o,tuple(ids),tuple(tm),rname(t)),set()).update(ds)
         for D,key in (('nx',NXT),('pv',PRV)):
             if t in key:
                 k=key[t][0]+'|'+key[t][1]; hx=e.setdefault(D,[{},{}])[o]; hx[k]=hx.get(k,0)+len(ds)
@@ -341,8 +349,9 @@ def build(tlist,phys,fixed=None,gnb=None):
     for e in Pt.values():
         if sum(e['c'])==0: continue
         path=e['path'] or list(reversed(next(iter(e['runs']))[1]))
-        runs=sorted([[d,list(i),list(m),label(s),dkey(s)] for (d,i,m),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
+        runs=sorted([[d,list(i),list(m),label(s),dkey(s)]+([rn] if rn is not None else []) for (d,i,m,rn),s in e['runs'].items() if s],key=lambda x:(x[0],x[2][0]))
         pl.append([path,e['c'][0],e['c'][1],runs,{'n':e.get('nx',[{},{}]),'p':e.get('pv',[{},{}])},[regular(x,LO,HI) for x in e.get('dd',[set(),set()])]])
+        if RT: pl[-1].append(sorted({r[5] for r in runs}))   # the bus routes this pattern runs as
     pl.sort(key=lambda p:-(p[1]+p[2]))
     # full physical path of each pattern, including stations it runs through without stopping
     import heapq
@@ -369,7 +378,7 @@ def build(tlist,phys,fixed=None,gnb=None):
         for a,b in zip(names,names[1:]):
             if a!=b: fp+=route(a,b)[1:]
         p.insert(4,[idx[n] for n in fp])
-    out={'st':lay,'sec':sec,'p':pl,'xy':[[round(LL[s][0],4),round(LL[s][1],4)] if s in LL else None for s in lay]}
+    out={'st':lay,'sec':sec,'p':pl,**({'rt':RT} if RT else {}),'xy':[[round(LL[s][0],4),round(LL[s][1],4)] if s in LL else None for s in lay]}
     if adj is not None: out['adj']=adj
     return out
 
