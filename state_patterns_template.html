@@ -17,6 +17,22 @@ main{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
 .tabs button{font:inherit;font-size:15px;font-weight:700;white-space:nowrap;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:12px 14px 10px;cursor:pointer}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+/* Network Map tab: the official maps for this state, copied nightly into maps/ by fetch_maps.py */
+#tp-netmap .nmhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 14px}
+#tp-netmap .nmhead p{margin:0;color:var(--muted);font-size:13px}
+.nmlist{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.nmlist button{width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:8px;padding:9px 11px;cursor:pointer}
+.nmlist button:hover{border-color:var(--ink)}
+.nmlist button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.nmlist b{display:block;font-size:14px;line-height:1.3}
+.nmlist span{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+.nmsec{margin:18px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.nmview{border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:0 0 10px}
+.nmview .bar{display:flex;align-items:center;gap:10px;padding:8px 11px;border-bottom:1px solid var(--rule);font-size:13px}
+.nmview .bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmview .bar a{color:var(--ink);font-weight:700;white-space:nowrap}
+.nmview iframe{display:block;width:100%;height:78vh;border:0;background:#fff}
+@media (max-width:640px){.nmview iframe{display:none}.nmview .bar{border-bottom:0}}
 #tp-search #jp{margin-top:0}
 #mapf{position:fixed;left:0;right:0;bottom:0;width:100%;border:0;border-top:1px solid var(--rule);background:var(--bg)}
 body.maptab{overflow:hidden}
@@ -237,7 +253,7 @@ th,td{padding:6px 9px}
 </style></head><body><main>
 __REGIONS__<h1>__STATE__ stopping patterns</h1>
 <p class="sub">__SUB__</p>
-<nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button></nav>
+<nav class="tabs" role="tablist" aria-label="Pages"><button role="tab" id="tb-search" data-t="search" aria-controls="tp-search">Journey search</button><button role="tab" id="tb-lines" data-t="lines" aria-controls="tp-lines">Line patterns</button><button role="tab" id="tb-netmap" data-t="netmap" aria-controls="tp-netmap" hidden>Network Map</button></nav>
 <div class="tp" id="tp-search" role="tabpanel" aria-labelledby="tb-search">
 <section id="jp" aria-labelledby="jph">
 <h2 id="jph">Between two stations</h2>
@@ -270,6 +286,13 @@ __REGIONS__<h1>__STATE__ stopping patterns</h1>
 <div class="tw"><table id="tbl"></table></div>
 <p class="note">Each column is a distinct run. The top row shows the days it operates within the feed period. Times after midnight are shown on the 24-hour clock.</p>
 </section>
+</div>
+<div class="tp" id="tp-netmap" role="tabpanel" aria-labelledby="tb-netmap" hidden>
+<div class="nmhead"><h2 style="margin:0">Official network maps</h2><p id="nmnote"></p></div>
+<div id="nmlists"></div>
+<div class="nmview" id="nmview" hidden><div class="bar"><b id="nmtitle"></b><a id="nmopen" target="_blank" rel="noopener">Open PDF</a></div><iframe id="nmframe" title="Network map"></iframe></div>
+<div id="nmmore"></div>
+<p class="note">Maps are published by the state transport agency and copied here nightly; they are &copy; their publishers. Each card opens the map; on a phone it opens the PDF.</p>
 </div>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -1004,12 +1027,32 @@ function unpackAll(){const LAB=ALL.labels||[];
 function mapOnly(){document.querySelector('.tabs').hidden=true;document.querySelectorAll('.tp').forEach(x=>x.hidden=true);
  const p=document.createElement('p');p.className='sub';p.innerHTML='Its bus routes are on the <a href="../australia.html#'+PG.sk+'">network map</a>.';
  document.querySelector('.tabs').after(p);}
+// Network Map tab: shown only when the nightly map fetch has official maps for this state
+const NM={hub:PG.sk.toUpperCase(),dir:'../maps/',list:null,cur:null};
+const nmEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nmRank=m=>{const t=m.title.toLowerCase();return /light rail/.test(t)?2:/(rail|train)/.test(t)?0:/metro/.test(t)?1:/ferr/.test(t)?3:/tram/.test(t)?4:/nightride|bus/.test(t)?6:5;};
+const nmMain=m=>/(^|\b)(network|system|rail|train|tram|ferry|metro|light rail|nightride)\b/i.test(m.title)&&!/\b(bus guide|locality|connection|interchange|precinct)\b/i.test(m.title);
+function nmShow(m){NM.cur=m.file;const u=NM.dir+encodeURIComponent(m.file);$('nmview').hidden=false;$('nmtitle').textContent=m.title;$('nmopen').href=u;
+ if(matchMedia('(max-width:640px)').matches){window.open(u,'_blank','noopener');}else{const f=$('nmframe');if(f.dataset.u!==u){f.dataset.u=u;f.src=u+'#view=FitH';}}
+ document.querySelectorAll('.nmlist button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===m.file?'true':'false'));}
+function nmRender(){const L=NM.list,box=$('nmlists'),more=$('nmmore');if(!L||box.dataset.done)return;box.dataset.done=1;
+ const card=m=>'<li><button type="button" data-f="'+nmEsc(m.file)+'"><b>'+nmEsc(m.title)+'</b><span>'+[m.effective&&('Effective '+m.effective),Math.max(1,Math.round(m.bytes/1024))+' KB PDF'].filter(Boolean).map(nmEsc).join(' · ')+'</span></button></li>';
+ const a=L.filter(nmMain),b=L.filter(m=>!nmMain(m));
+ box.innerHTML=a.length?'<p class="nmsec">Network maps</p><ul class="nmlist">'+a.map(card).join('')+'</ul>':'';
+ more.innerHTML=b.length?'<p class="nmsec">'+(a.length?'Other maps':'Maps')+'</p><ul class="nmlist">'+b.map(card).join('')+'</ul>':'';
+ document.querySelectorAll('#tp-netmap .nmlist button').forEach(x=>x.onclick=()=>nmShow(L.find(m=>m.file===x.dataset.f)));
+ const first=a[0]||b[0];if(first&&!matchMedia('(max-width:640px)').matches)nmShow(first);}
+fetch(NM.dir+'maps.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;
+ const L=(j.maps||[]).filter(m=>m.hub===NM.hub);if(!L.length)return;
+ L.sort((x,y)=>(nmMain(y)-nmMain(x))||(nmRank(x)-nmRank(y))||String(y.hub_updated||'').localeCompare(String(x.hub_updated||''))||x.title.localeCompare(y.title));NM.list=L;
+ $('nmnote').textContent=L.length+' map'+(L.length>1?'s':'')+' · checked '+String(j.fetched||'').slice(0,10);
+ $('tb-netmap').hidden=false;if(tab==='netmap')nmRender();else if(typeof SAVED!=='undefined'&&SAVED&&SAVED.tab==='netmap'&&!location.hash)setTab('netmap');}).catch(()=>{});
 // three pages in tabs: journey search, the patterns of each line, and the network map (loaded the first time it is opened)
-const TABS=['search','lines'],MAPSRC='../australia.html#'+PG.sk;let tab='search';
+const TABS=['search','lines','netmap'],MAPSRC='../australia.html#'+PG.sk;let tab='search';
 function fitMap(){if(tab!=='map')return;const t=document.querySelector('.tabs').getBoundingClientRect().bottom;const f=$('mapf'),y=Math.max(0,Math.round(t));f.style.top=y+'px';f.style.height=(innerHeight-y)+'px';}
-function setTab(t){if(!TABS.includes(t))t='search';if(tab!=='map'&&ALL)TY[tab]=Math.round(scrollY);const was=tab;tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
+function setTab(t){if(!TABS.includes(t)||(t==='netmap'&&!NM.list))t='search';if(tab!=='map'&&ALL)TY[tab]=Math.round(scrollY);const was=tab;tab=t;TABS.forEach(x=>{$('tp-'+x).hidden=x!==t;const b=$('tb-'+x);b.setAttribute('aria-selected',x===t);b.tabIndex=x===t?0:-1;});
 document.body.classList.toggle('maptab',t==='map');$('tip').style.display='none';
-if(t==='map'){const f=$('mapf');if(!f.src)f.src=MAPSRC;scrollTo(0,0);requestAnimationFrame(fitMap);}else if(was!==t){const y=TY[t]||0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));}}
+if(t==='netmap')nmRender();if(t==='map'){const f=$('mapf');if(!f.src)f.src=MAPSRC;scrollTo(0,0);requestAnimationFrame(fitMap);}else if(was!==t){const y=TY[t]||0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));}}
 document.querySelectorAll('.tabs button').forEach((b,i,all)=>{b.onclick=()=>{setTab(b.dataset.t);saveState();};
 b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;const n=all[(i+d+all.length)%all.length];n.focus();n.click();};});
 addEventListener('resize',fitMap);
