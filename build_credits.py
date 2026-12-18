@@ -29,6 +29,12 @@ CREDITS = [
   ('Esri, HERE, Garmin and their data providers', 'Street, grey and satellite basemaps', 'Esri terms of use', 'https://www.esri.com/en-us/legal/terms/full-master-agreement'),
   ('Leaflet', 'Map display library', 'BSD 2-Clause licence', 'https://leafletjs.com/'),
  ]),
+ ('Symbols', [
+  ('Transport for NSW', 'Mode symbols (train, metro, light rail, ferry, bus, replacement bus) from Transport Mode Symbols and Pictograms',
+   'Creative Commons, as published on the Open Data Hub', 'https://opendata.transport.nsw.gov.au/dataset/transport-mode-symbols-and-pictograms'),
+  ('Wikimedia Commons contributors', 'NSW line badges (T1 to T9, intercity lines, ferries, light rail), recreations of Transport for NSW designs',
+   'Public domain', 'https://commons.wikimedia.org/wiki/File:TfNSW_T1.svg'),
+ ]),
  ('Type', [
   ('Public Sans, United States General Services Administration', 'Typeface for the stopping-pattern pages', 'SIL Open Font Licence', 'https://public-sans.digital.gov/'),
   ('Archivo, Omnibus-Type', 'Typeface for the network maps', 'SIL Open Font Licence', 'https://fonts.google.com/specimen/Archivo'),

@@ -17,5 +17,7 @@ python3 build_credits.py "$O/credits.html"
 printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > "$O/patterns.html"
 # typefaces are served from the site itself (no third-party font requests)
 cp -r fonts "$O/fonts"
+# official NSW symbols (line badges, mode symbols), from the weekly "symbols" release
+if gh release download symbols -R "$GITHUB_REPOSITORY" -p symbols.zip -D /tmp/sym_$$ --clobber; then python3 site_symbols.py /tmp/sym_$$/symbols.zip "$O" || echo "::warning::symbols failed"; rm -rf /tmp/sym_$$; fi
 # the settings page, and the settings applied on every page
 python3 site_settings.py "$O"

@@ -46,6 +46,8 @@ h1{font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0 0 6p
 .lines{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
 .lines button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--c);background:transparent;color:var(--ink);padding:7px 12px 7px 10px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:8px}
 .lines button .code{background:var(--c);color:#fff;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:800}
+img.sym{height:1.35em;width:auto;vertical-align:-.32em;margin-right:3px}.lines button img.sym{height:20px;vertical-align:middle}.lines button .badge{display:inline-flex;gap:2px;background:#fff;border-radius:6px;padding:1px}
+.ot{display:inline-flex;gap:2px;margin-right:6px;vertical-align:middle}.ot img.sym{height:18px;vertical-align:middle;margin:0}.dd-btn .ot img.sym{height:18px}
 .lines button[aria-pressed="true"]{background:var(--c);color:#fff}
 .lines button[aria-pressed="true"] .code{background:#fff;color:var(--c)}
 button:focus-visible{outline:3px solid var(--line);outline-offset:2px}
@@ -289,9 +291,17 @@ __REGIONS__<h1>NSW stopping patterns</h1>
 <div id="tip" role="tooltip"></div>
 <script>
 const COL={M1:'#168388',CCN:'#D11F2F',BMT:'#F99D1C',SCO:'#005AA3',SHL:'#84B817',HUN:'#833134',T1:'#F99D1C',T2:'#0098CD',T3:'#F37021',T4:'#005AA3',T5:'#C4258F',T6:'#7D3F21',T7:'#6F818E',T8:'#00954C',T9:'#D11F2F',F1:'#00774B',F2:'#144734',F3:'#648C3C',F4:'#BFD730',F5:'#286142',F6:'#00AB51',F7:'#00B189',F8:'#55622B',F9:'#65B32E',F10:'#5AB031',L1:'#BE1622',L2:'#DD1E25',L3:'#781140',L4:'#BB2043',LX:'#EE343F',NLR:'#EE343F'};
-const col=k=>COL[k]||'#3F7F86';
+const col=k=>COL[k]||COL[String(k).replace(/^R:/,'')]||'#3F7F86';
+// official symbols (copied nightly into symbols/ by site_symbols.py): line badges, and mode symbols for each mode
+const SYM=new Set(),SYMP=fetch('symbols/index.json').then(r=>r.ok?r.json():[]).then(a=>a.forEach(x=>SYM.add(x))).catch(()=>{});
+const MSYM={T:'train',L:'lightrail',F:'ferry',R:'tempbus',M:'metro'};
+const kc=k=>String(k).replace(/^R:/,'');
+const symImg=(n,alt,ext)=>'<img class="sym" src="symbols/'+n+'.'+(ext||'svg')+'" alt="'+esc(alt)+'" title="'+esc(alt)+'">';
+// a line's badge (T1, BMT, F3 ...), or its code in its colour where there's no badge; replacement buses add the temporary-bus symbol
+function codeTag(k){const c=kc(k),r=String(k).startsWith('R:');return(SYM.has(c)?symImg(c,c):'<span class="code" style="background:'+col(k)+'">'+esc(c)+'</span>')+(r&&SYM.has('tempbus')?symImg('tempbus','Replacement bus','png'):'');}
+const modeTag=m=>MSYM[m]&&SYM.has(MSYM[m])?symImg(MSYM[m],'','png'):'';
 // Sydney Trains and intercity lines are one network, Rail
-const MODES=[['T','Rail'],['L','Light Rail'],['F','Ferries']];let ALL=null,mode='T',D=[];
+const MODES=[['T','Rail'],['L','Light Rail'],['F','Ferries'],['R','Replacement services']];let ALL=null,mode='T',D=[];
 const OUT={CCN:'From Sydney',BMT:'From Sydney',SCO:'From Sydney',SHL:'From Sydney',HUN:'From Newcastle',T1:'Towards Emu Plains or Richmond',T7:'Towards Olympic Park'};
 const IN={CCN:'Towards Sydney',BMT:'Towards Sydney',SCO:'Towards Sydney',SHL:'Towards Sydney',HUN:'Towards Newcastle',T1:'Towards Berowra',T7:'Towards Lidcombe/Central'};
 const THRU={CCN:[[2,3]],SCO:[[0,1],[1,2],[2,3]],HUN:[[0,1]]};
@@ -770,20 +780,20 @@ try{localStorage.setItem(SK,JSON.stringify(st));}catch(e){}}
 addEventListener('pagehide',saveState);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveState();});
 const TY={search:0,lines:0};
 let JN=[],JR=null,jsel=-1,NXY={},F0=0,DB=[],ONW=false,ONB=false,SKP=false;
-const lineOf=k=>{for(const m of 'TILF')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
+const lineOf=k=>{for(const m of 'TILFR')for(const L of ALL[m]||[])if(L.k===k)return L;return null;};
 // stations offered in the boxes: every station, or only the chosen line's
 // the network a search is on: one must be chosen first; the station and line lists then offer only that network's
 const modeOK=m=>MODES.some(x=>x[0]===m&&(ALL[m]||[]).length);
 const jpModes=()=>{const m=$('jpmd').value;return m?[m]:MODES.map(x=>x[0]);};
 const MNC={};const MN=()=>{const m=$('jpmd').value;if(!m)return JN;if(!MNC[m])MNC[m]=[...new Set((ALL[m]||[]).flatMap(L=>L.st))].sort((a,b)=>a.localeCompare(b));return MNC[m];};
 const lineMode=k=>{for(const x of MODES)if((ALL[x[0]]||[]).some(L=>L.k===k))return x[0];return '';};
-function fillModes(){$('jpmd').innerHTML='<option value="">Choose a mode</option>'+MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>'<option value="'+x[0]+'">'+esc(x[1])+'</option>').join('');}
+function fillModes(){$('jpmd').innerHTML='<option value="">Choose a mode</option>'+MODES.filter(x=>(ALL[x[0]]||[]).length).map(x=>'<option value="'+x[0]+'" data-m="'+x[0]+'">'+esc(x[1])+'</option>').join('');}
 function fillLines(){const ls=$('jpln'),v=ls.value,m=$('jpmd').value;ls.innerHTML='<option value="">Any line</option>';
  MODES.filter(x=>(!m||x[0]===m)&&(ALL[x[0]]||[]).length).forEach(([mm,lab])=>{let par=ls;if(!m){par=document.createElement('optgroup');par.label=lab;ls.appendChild(par);}
-  ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.textContent=L.n.toLowerCase().includes(L.k.toLowerCase())?L.n:L.k+' '+L.n;par.appendChild(o);});});
+  ALL[mm].forEach(L=>{const o=document.createElement('option');o.value=L.k;o.dataset.k=L.k;o.textContent=L.n.toLowerCase().includes(kc(L.k).toLowerCase())?L.n:kc(L.k)+' '+L.n;par.appendChild(o);});});
  if([...ls.options].some(o=>o.value===v))ls.value=v;}
 const names=()=>{const L=lineOf($('jpln').value);return L?[...new Set(L.st)].sort((a,b)=>a.localeCompare(b)):MN();};
-function jpInit(){const s=new Set();for(const m of 'ITLF')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
+function jpInit(){const s=new Set();for(const m of 'ITLFR')(ALL[m]||[]).forEach(L=>L.st.forEach((n,i)=>{s.add(n);if(!NXY[n]&&L.xy&&L.xy[i])NXY[n]=L.xy[i];}));JN=[...s].sort((a,b)=>a.localeCompare(b));
 const ls=$('jpln');fillModes();fillLines();
 combo($('jpa'),'All origins');combo($('jpb'),'All destinations');
 const dt=$('jpdt');if(ALL.feed){F0=Date.parse(ALL.feed[0]);dt.min=ALL.feed[0];dt.max=ALL.feed[1];
@@ -881,7 +891,7 @@ const out=[...G.values()];out.forEach(g=>{g.runs.sort((a,b)=>a.dep-b.dep);const 
 const cd=[...g.cont].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.contTxt=cd.length?'Continues to '+cd.slice(0,2).join(', ')+(cd.length>2?' +'+(cd.length-2)+' more':''):'';
 const cf=[...g.from].sort((a,b)=>b[1]-a[1]).map(q=>q[0]);g.fromTxt=cf.length?'Starts at '+cf.slice(0,2).join(', ')+(cf.length>2?' +'+(cf.length-2)+' more':''):'';
 g.name=ns===2&&g.skip?'Non-stop':g.nAB+' stops'+(g.skip?'':' · all stations');});
-const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
+const LO=[...(ALL.T||[]),...(ALL.I||[]),...(ALL.F||[]),...(ALL.R||[])].map(L=>L.k),li=k=>{const i=LO.indexOf(k);return i<0?999:i;};
 // fewest stops first; ties go to the line order (T1, T2 ... intercity, light rail, ferries), then the busier pattern
 out.sort((a,b)=>a.nAB-b.nAB||li(a.line)-li(b.line)||(b.runs.length-a.runs.length)||(a.dur-b.dur));out.forEach((g,i)=>g.no=i+1);return out;}
 function jpRun(push=true){const A=resolve($('jpa').value),B=resolve($('jpb').value),line=$('jpln').value,LN=lineOf(line),day=$('jpd').value,date=$('jpdt').value,box=$('jpr');box.hidden=false;
@@ -973,12 +983,12 @@ const L={k:'JP',st:rowsN,xy:rowsN.map(n=>NXY[n]||null),p:F.map(g=>[g.stops.map(n
 drawDia({L,box:$('jpdia'),lg:$('jplg'),db:null,meta:document.createElement('p'),rb:null,sel:jsel>=0?F.indexOf(G[jsel]):-1,showRare:true,dd:0,pool:F.map((g,i)=>i),color:col(F[0].line),no:j=>F[j].no,
 colorOf:j=>jcol(F[j]),cont:j=>F[j].contTxt,splitOf:j=>{const g=F[j];if(!g.runs.length||!g.runs.every(r=>r.k2))return null;const top=f=>{const c=new Map();g.runs.forEach(r=>c.set(f(r),(c.get(f(r))||0)+1));return[...c].sort((a,b)=>b[1]-a[1])[0][0];};
  const via=top(r=>r.via),occ=top(r=>r.jocc);return ix.has(via)?{id:ix.get(via),occ,c1:col(top(r=>r.k)),c2:col(top(r=>r.k2))}:null;},from:j=>F[j].fromTxt,after:JR.onw?ix.get(JR.B):null,before:JR.onb?ix.get(JR.A):null,
-open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>'<span class="code" style="background:'+col(l)+'">'+esc(l)+'</span>').join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.runs.some(r=>r.k2)?'<span class="cont"> · '+esc([...new Set(g.runs.filter(r=>r.k2).map(r=>'same train continues '+r.k+' → '+r.k2+' at '+r.via))].join(', '))+'</span>':'')+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
+open:s=>pick(G.indexOf(F[s.j])),legend:j=>{const g=F[j];return'<b>'+esc(g.name)+'</b>'+(g.reg?'':'<span class="tag">Rare</span>')+'<small>'+[...g.lines.keys()].map(l=>codeTag(l)).join('')+g.runs.length.toLocaleString()+' run'+(g.runs.length>1?'s':'')+' · typically '+dur(g.dur)+(g.runs.some(r=>r.k2)?'<span class="cont"> · '+esc([...new Set(g.runs.filter(r=>r.k2).map(r=>'same train continues '+r.k+' → '+r.k2+' at '+r.via))].join(', '))+'</span>':'')+(g.fromTxt?'<span class="cont"> · '+esc(g.fromTxt)+'</span>':'')+(g.contTxt?'<span class="cont"> · '+esc(g.contTxt)+'</span>':'')+'</small>';},clear:()=>{jsel=-1;jpDraw();}});}
 function jpTable(F){const {A,B,G}=JR,list=(jsel>=0?[G[jsel]]:F).flatMap(g=>g.runs.map(r=>({g,r}))).sort((a,b)=>a.r.dep-b.r.dep||a.r.arr-b.r.arr);
 $('jpth').textContent=(jsel>=0?'Pattern '+G[jsel].no+': ':'')+(A==='*'?'Arrivals':'Departures')+' from '+fromTxt()+toTxt()+whenTxt();
 const lim=JR.all?list.length:Math.min(list.length,300);
 let h='<thead><tr><th>Pattern</th><th>Line</th>'+(A==='*'?'<th>From</th>':'')+'<th>To</th><th>Departs '+(A==='*'?'origin':esc(A))+'</th><th>Arrives '+(B==='*'?'at destination':esc(B))+'</th><th>Travel time</th><th>Stops</th><th>Days</th></tr></thead><tbody>';
-list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l"><span class="code" style="background:'+col(r.k)+'">'+esc(r.k)+'</span>'+(r.k2?'<span class="thru" title="Same train: continues as '+esc(r.k2)+' from '+esc(r.via)+'">›</span><span class="code" style="background:'+col(r.k2)+'">'+esc(r.k2)+'</span>':'')+'</td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
+list.slice(0,lim).forEach(({g,r})=>{h+='<tr><th scope="row"><span class="pill" style="background:'+jcol(g)+'">'+g.no+'</span></th><td class="l">'+codeTag(r.k)+(r.k2?'<span class="thru" title="Same train: continues as '+esc(r.k2)+' from '+esc(r.via)+'">›</span>'+codeTag(r.k2):'')+'</td>'+(A==='*'?'<td class="l">'+esc(r.orig)+'</td>':'')+'<td class="l">'+esc(r.dest)+'</td><td>'+hm2(r.dep)+'</td><td>'+hm2(r.arr)+'</td><td>'+dur(r.arr-r.dep)+'</td><td>'+g.nAB+'</td><td class="l">'+esc(r.lab)+'</td></tr>';});
 $('jpt').innerHTML=h+'</tbody>';
 const mb=$('jpmore');mb.innerHTML='';if(lim<list.length){const b=document.createElement('button');b.textContent='Show all '+list.length.toLocaleString()+' departures';b.onclick=()=>{JR.all=true;jpTable(F);};mb.appendChild(b);}
 // stop-by-stop times for the selected pattern
@@ -1090,15 +1100,15 @@ function brs(){const L=D[cur],box=$('brs');box.innerHTML='';box.hidden=!(L.br&&L
 const lab=document.createElement('span');lab.className='lab';lab.textContent='Branches';box.appendChild(lab);
 const all=document.createElement('button');all.textContent='All';all.setAttribute('aria-pressed',brSel.size===0);all.onclick=()=>{brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(all);
 L.br.forEach((b,i)=>{const bt=document.createElement('button');bt.innerHTML=b[0]+'<small>'+b[1]+'</small>';bt.setAttribute('aria-pressed',brSel.has(i));bt.onclick=()=>{brSel.has(i)?brSel.delete(i):brSel.add(i);if(brSel.size===L.br.length)brSel=new Set();sel=-1;$('tt').hidden=true;brs();draw();};box.appendChild(bt);});}
-function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML='<span class="code">'+L.k+'</span><span class="nm">'+L.n+'</span>';b.title=L.n;b.setAttribute('aria-pressed',i===cur);
+function chips(){ln.innerHTML='';D.forEach((L,i)=>{const b=document.createElement('button');b.style.setProperty('--c',col(L.k));b.innerHTML=(SYM.has(kc(L.k))?'<span class="badge">'+codeTag(L.k)+'</span>':'<span class="code">'+esc(kc(L.k))+'</span>'+(String(L.k).startsWith('R:')&&SYM.has('tempbus')?symImg('tempbus','Replacement bus','png'):''))+'<span class="nm">'+L.n+'</span>';b.title=L.n;b.setAttribute('aria-pressed',i===cur);
 b.onclick=()=>{cur=i;reset();[...ln.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i));brs();draw();};ln.appendChild(b);});}
 $('rare').onclick=()=>{showRare=!showRare;draw();};
-fetch('data/patterns.json?v='+PG.ver).then(r=>r.json()).then(j=>{ALL=j;ALL.T=[...(ALL.T||[]),...(ALL.M||[]),...(ALL.I||[])];ALL.I=[];ALL.M=[];D=ALL.T;md.innerHTML='';
+fetch('data/patterns.json?v='+PG.ver).then(r=>r.json()).then(j=>SYMP.then(()=>j)).then(j=>{ALL=j;ALL.T=[...(ALL.T||[]),...(ALL.M||[]),...(ALL.I||[])];ALL.I=[];ALL.M=[];D=ALL.T;md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]&&ALL[SAVED.mode].length){mode=SAVED.mode;D=ALL[mode];const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
 if(SAVED.flip)flip=true;if(SAVED.both)both=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});
 if(L0&&SAVED.pat){const k=L0.p.findIndex(p=>pKey(L0,p)===SAVED.pat);if(k>=0){sel=k;dir=SAVED.dir===1?1:0;}}}
-MODES.forEach(([m,lab])=>{const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m];cur=0;reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});
+MODES.filter(([m])=>(ALL[m]||[]).length).forEach(([m,lab])=>{const b=document.createElement('button');b.innerHTML=modeTag(m)+esc(lab);b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m];cur=0;reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});
 chips();brs();draw();if(sel>=0)tt();jpInit();
 setTab(location.hash&&new URLSearchParams(location.hash.slice(1)).get('from')?'search':(SAVED&&SAVED.tab)||'search');
 // back to the same spot on the page, once the drawings are in
@@ -1109,16 +1119,18 @@ __REGIONJS__<script>{/* custom dropdowns: each <select> stays as the value holde
 const VD=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value'),ID=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'selectedIndex');
 let _m=null;const tw=(t,px)=>{_m=_m||document.createElement('canvas').getContext('2d');_m.font='600 '+px+'px "Public Sans",system-ui,sans-serif';return _m.measureText(t).width;};
 const OPEN=[];addEventListener('mousedown',e=>{OPEN.slice().forEach(f=>f(e));});
+// the badge or mode symbol shown with an option in the custom dropdowns
+const optTag=o=>o.dataset&&o.dataset.k?'<span class="ot">'+codeTag(o.dataset.k)+'</span>':o.dataset&&o.dataset.m&&modeTag(o.dataset.m)?'<span class="ot">'+modeTag(o.dataset.m)+'</span>':'';
 function enhance(sel){if(sel.dataset.dd)return;sel.dataset.dd='1';const wrap=document.createElement('span');wrap.className='dd';sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
  const btn=document.createElement('button');btn.type='button';btn.className='dd-btn';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');wrap.appendChild(btn);
  const lab=sel.closest('label');if(lab&&!sel.getAttribute('aria-label'))btn.setAttribute('aria-label',(lab.firstChild&&lab.firstChild.nodeType===3?lab.firstChild.textContent:'').trim());
  const box=document.createElement('div');box.className='cbl';box.hidden=true;box.setAttribute('role','listbox');wrap.appendChild(box);let items=[],act=-1;
- const sync=()=>{const o=sel.options[sel.selectedIndex];btn.textContent=o?o.textContent:'';
+ const sync=()=>{const o=sel.options[sel.selectedIndex];btn.textContent=o?o.textContent:'';const t=o?optTag(o):'';if(t)btn.insertAdjacentHTML('afterbegin',t);
   // as wide as the longest choice, like the native dropdown was, within limits
   const px=sel.closest('.jpfl,.ctl')?14:15;let w=0;for(const x of sel.options)w=Math.max(w,tw(x.textContent,px));btn.style.minWidth=Math.min(320,Math.ceil(w)+56)+'px';};
  const pick=i=>{const it=items[i];if(!it||it.grp)return;close();if(sel.selectedIndex!==it.i){ID.set.call(sel,it.i);sync();sel.dispatchEvent(new Event('change',{bubbles:true}));}btn.focus();};
  const render=()=>{items=[];let h='';[...sel.children].forEach(c=>{if(c.tagName==='OPTGROUP'){items.push({grp:1});h+='<div class="cbo grp" role="presentation">'+c.label.replace(/[&<]/g,x=>x==='&'?'&amp;':'&lt;')+'</div>';[...c.children].forEach(o=>add(o));}else add(c);});
-  function add(o){const k=items.length;items.push({i:o.index});const first=o.index===0&&o.value==='';h+='<div class="cbo'+(first?' all':'')+(o.index===sel.selectedIndex?' cur':'')+(k===act?' on':'')+'" role="option" data-k="'+k+'" aria-selected="'+(o.index===sel.selectedIndex)+'">'+o.textContent.replace(/[&<]/g,x=>x==='&'?'&amp;':'&lt;')+'</div>';}
+  function add(o){const k=items.length;items.push({i:o.index});const first=o.index===0&&o.value==='';h+='<div class="cbo'+(first?' all':'')+(o.index===sel.selectedIndex?' cur':'')+(k===act?' on':'')+'" role="option" data-k="'+k+'" aria-selected="'+(o.index===sel.selectedIndex)+'">'+optTag(o)+o.textContent.replace(/[&<]/g,x=>x==='&'?'&amp;':'&lt;')+'</div>';}
   box.innerHTML=h;const on=box.querySelector('.on')||box.querySelector('.cur');if(on)on.scrollIntoView({block:'nearest'});};
  const outside=e=>{if(!wrap.contains(e.target))close();};
  function close(){box.hidden=true;btn.setAttribute('aria-expanded','false');const k=OPEN.indexOf(outside);if(k>=0)OPEN.splice(k,1);}

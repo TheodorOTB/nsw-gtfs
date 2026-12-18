@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the stopping-pattern page (Intercity, Sydney Trains, Sydney Metro, light rail, ferries) from a TfNSW GTFS zip.
+"""Build the stopping-pattern page (Intercity, Sydney Trains, Sydney Metro, light rail, ferries, and the buses that
+replace Sydney Trains and intercity trains during trackwork) from a TfNSW GTFS zip.
 Usage: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
 Writes site/index.html (the home page) and site/data/patterns.json."""
 import sys, os, io, csv, math, json, zipfile, datetime as dt, collections, re, time
@@ -26,13 +27,55 @@ def net(r):
     if r['route_type']=='4': return 'F'
     if r['route_type']=='401': return 'M'   # Sydney Metro: shown under Rail, but on its own track
     if r['route_type']=='900': return 'L'   # light rail: Sydney L1-L3, Parramatta L4, Newcastle, event specials
+    if r['route_type']=='714' and repl_line(r['route_short_name']): return 'R'   # buses replacing suburban/intercity trains
+# rail replacement buses are numbered by the line they replace: 39T1, 44T2, 36CN, 1HU, 29SC, 5SH (not metro 11M, ferry 10F3)
+RCODE={'CN':'CCN','HU':'HUN','SC':'SCO','SH':'SHL','BM':'BMT'}
+def repl_line(sn):
+    m=re.fullmatch(r'\d+(T\d|CN|HU|SC|SH|BM)',sn or '')
+    return m and RCODE.get(m.group(1),m.group(1))
 want={k:net(r) for k,r in routes.items() if net(r)}
 trips={r['trip_id']:r for r in rows('trips.txt') if r['route_id'] in want}
 seq=collections.defaultdict(list)
+RB={t for t,r in trips.items() if want[r['route_id']]=='R'}
+rbs=collections.defaultdict(list)
 for r in rows('stop_times.txt'):
     if r['trip_id'] in trips and not (r['pickup_type']=='1' and r['drop_off_type']=='1'):
-        seq[r['trip_id']].append((int(r['stop_sequence']),nm(r['stop_id']),r['arrival_time'],r['departure_time']))
+        if r['trip_id'] in RB: rbs[r['trip_id']].append((int(r['stop_sequence']),r['stop_id'],r['arrival_time'],r['departure_time']))
+        else: seq[r['trip_id']].append((int(r['stop_sequence']),nm(r['stop_id']),r['arrival_time'],r['departure_time']))
 for t in seq: seq[t].sort()
+# replacement buses stop at bus stops by (or near) the stations: each stop counts as the nearest station within 900 m,
+# and stops between stations (a school, a street corner) are left out
+LL0={}
+for r in stn.values():
+    if r['stop_lat'] and not r['parent_station']: LL0.setdefault(nm(r['stop_id']),(float(r['stop_lat']),float(r['stop_lon'])))
+for r in stn.values():
+    if r['stop_lat']: LL0.setdefault(nm(r['stop_id']),(float(r['stop_lat']),float(r['stop_lon'])))
+_rl={}
+for t in seq:
+    if want[trips[t]['route_id']] not in 'TIM': continue   # train stations only
+    for x in seq[t]:
+        n=x[1]
+        if n not in _rl:
+            if n in LL0: _rl[n]=LL0[n]
+def near_station(sid):
+    s=stn[sid];p=stn.get(s['parent_station']) or s
+    try: y,x=float(p['stop_lat'] or s['stop_lat']),float(p['stop_lon'] or s['stop_lon'])
+    except ValueError: return None
+    best=min(_rl.items(),key=lambda kv:(kv[1][0]-y)**2+((kv[1][1]-x)*0.83)**2,default=None)
+    if not best: return None
+    d=math.hypot((best[1][0]-y)*111,(best[1][1]-x)*92)
+    return best[0] if d<=0.9 else None
+_ns={}
+for t,l in rbs.items():
+    l.sort();out=[]
+    for q,sid,a,d in l:
+        if sid not in _ns: _ns[sid]=near_station(sid)
+        n=_ns[sid]
+        if n is None: continue
+        if out and out[-1][1]==n: out[-1]=(out[-1][0],n,out[-1][2],d); continue
+        out.append((q,n,a,d))
+    if len(out)>=2: seq[t]=out
+log('replacement bus trips',sum(1 for t in RB if t in seq))
 log('trips',len(seq))
 def mins(t): h,m,_=t.split(':'); return int(h)*60+int(m)
 SN=lambda t: routes[trips[t]['route_id']]['route_short_name']
@@ -365,21 +408,29 @@ ORDER={'T1':_rank(_sp('Berowra, Mount Kuring-gai, Mount Colah, Asquith, Hornsby,
     [('Blacktown',_sp('Marayong, Quakers Hill, Schofields, Riverstone, Vineyard, Mulgrave, Windsor, Clarendon, East Richmond, Richmond'))],[('Olympic Park','Lidcombe')])}
 groups=collections.defaultdict(list)
 for t in seq:
-    r=routes[trips[t]['route_id']]; groups[(want[r['route_id']],r['route_short_name'],r['route_long_name'])].append(t)
+    r=routes[trips[t]['route_id']]
+    if want[r['route_id']]=='R': groups[('R',repl_line(r['route_short_name']),'')].append(t)  # one entry per line replaced
+    else: groups[(want[r['route_id']],r['route_short_name'],r['route_long_name'])].append(t)
 GPHYS={'T':physset([t for (n,_,_),tl in groups.items() if n=='T' for t in tl])}
 RAIL=trackgraph(GPHYS['T']|physset([t for (n,_,_),tl in groups.items() if n=='I' for t in tl]))
 def num(c): m=re.search(r'\d+',c); return int(m.group()) if m else 999
-RES={'I':[],'T':[],'M':[],'L':[],'F':[]}
+RES={'I':[],'T':[],'M':[],'L':[],'F':[],'R':[]}
 LRNAME={'NLR':'Newcastle Light Rail'}
 for (n,sn,ln),tl in sorted(groups.items(),key=lambda x:(x[0][0],0 if re.fullmatch(r'[TFL]\d+',x[0][1]) else 1,num(x[0][1]),x[0][1])):
     if n=='I' and sn not in IC: continue
     fixed_key=sn
-    phys=(GPHYS['T'] if n=='T' else set())|physset(tl)
-    d=build(tl,phys,IC.get(sn) if n=='I' else None,RAIL if n in 'IT' else None)
+    phys=(GPHYS['T'] if n in 'TR' else set())|physset(tl)
+    d=build(tl,phys,IC.get(sn) if n=='I' else None,RAIL if n in 'ITR' else None)
     d.update(k=sn,n=ICNAME.get(sn) or LRNAME.get(sn) or (ln[len(sn)+1:] if ln.startswith(sn+' ') else ln))
+    if n=='R': d.update(k='R:'+sn,c=sn)   # replacement buses for line sn; named after the line below
+    if n=='R':  # trackwork buses only run on some weekends: none of them counts as rare
+        for p in d['p']: p[6]=[True,True]
     if n in 'ML': d['mt']=1   # own track: never filled in from the heavy-rail network
     RES[n].append(d); log(sn,len(d['st']),'stations',len(d['p']),'patterns')
 RES['I'].sort(key=lambda L:list(ICNAME).index(L['k']))
+_ln={L['k']:L['n'] for L in RES['T']+RES['I']}
+for L in RES['R']: L['n']=(_ln.get(L['c']) or L['c'])+' replacement buses'
+RES['R'].sort(key=lambda L:(0 if L['c'].startswith('T') else 1,num(L['c']),L['c']))
 
 # ---------- branches ----------
 def sp(s): return [x.strip() for x in s.split(',')]
