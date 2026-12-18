@@ -8,6 +8,7 @@ LIVE={'nsw','qld','vic','sa','wa','tas','nt'}
 DOWNLOAD='https://github.com/TheodorOTB/nsw-gtfs/releases/download/offline/australian-transport-explorer.zip'
 ICON={'map':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11v13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
       'info':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.2v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+      'gear':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
       'dl':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
 def href(frm,to):
     if frm==to: return 'index.html'
@@ -51,11 +52,12 @@ const me=document.querySelector('.regions a[aria-current="page"]');if(me)me.oncl
 const rg=document.querySelector('.regions'),here=me||document.querySelector('.regions [aria-current]');if(rg&&here&&rg.scrollWidth>rg.clientWidth)rg.scrollLeft=Math.max(0,here.offsetLeft-rg.offsetLeft-14);}</script>
 '''
 def top_html(root,here=None):
-    """The site name, and on the right the network map, credits and the offline download."""
+    """The site name, and on the right the network map, credits, settings and the offline download."""
     cur=lambda k:' aria-current="page"' if here==k else ''
     return (f'<header class="top"><p class="brand"><a href="{root}index.html">Australian Transport Explorer</a></p><nav class="util" aria-label="Site">'
             f'<a class="maplink" href="{root}australia.html" title="Network map"{cur("map")}>{ICON["map"]}<span class="lbl">Network map</span></a>'
             f'<a class="credits" href="{root}credits.html" title="Credits"{cur("credits")}>{ICON["info"]}<span class="lbl">Credits</span></a>'
+            f'<a class="setlink" href="{root}settings.html" title="Settings"{cur("settings")}>{ICON["gear"]}<span class="lbl">Settings</span></a>'
             f'<a class="dl" href="{DOWNLOAD}" download title="Download the whole site, with the latest timetables, to use without internet">{ICON["dl"]}<span class="lbl">Download</span></a>'
             '</nav></header>\n')
 def regions_html(here):

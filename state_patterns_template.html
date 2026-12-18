@@ -309,7 +309,7 @@ function readable(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))return'#3F7F86';let n
  return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 const OUT={},IN={},THRU={};
 const RH=24,CW=34,HH=34,SH=28,NS='http://www.w3.org/2000/svg';
-let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,byRoute=false,showRare=false;
+let brSel=new Set();let cur=0,sel=-1,dir=0,row=-1,flip=false,both=false,byRoute=false,showRare=false;
 const $=id=>document.getElementById(id);
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)if(a[k]!=null)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
 function rows(L){const r=[];let y=HH;const secs=flip?[...L.sec].reverse():L.sec;secs.forEach(([t,a,b])=>{if(L.sec.length>1){r.push({h:1,t:flip?t.split(' – ').reverse().join(' – '):t,y});y+=SH;}const ids=[];for(let i=a;i<=b;i++)ids.push(i);if(flip)ids.reverse();ids.forEach(i=>{r.push({i,y});y+=RH;});});return{r,H:y+10};}
@@ -331,7 +331,7 @@ const DIA={DX:50,GAP:10,LW:7,R:12},CSTUB=34;let FADE=0;
 // phones: the diagram is turned on its side, stations running down the page with their names level on the left.
 // The drawing is laid out as usual and then mirrored across the diagonal (along-line distances squeezed by VK); labels,
 // stop circles, number tabs and the fades at the ends are put back the right way up at their new places.
-const VQ=matchMedia('(max-width:640px)'),VK=.56,VERT=()=>VQ.matches;
+const VQ=matchMedia('(max-width:640px)'),VK=.56,VERT=()=>{const v=window.ATE&&ATE.vert;return v==='h'?false:v==='v'?true:VQ.matches;};
 function transpose(svg){const K=VK,M=(x,y)=>[y,K*x],MI='matrix(0 1 '+(1/K)+' 0 0 0)',nrm=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[0]/l,v[1]/l];};
 const vb=svg.getAttribute('viewBox').split(' ').map(Number),inner=document.createElementNS(NS,'g');inner.setAttribute('transform','matrix(0 '+K+' 1 0 0 0)');
 [...svg.childNodes].forEach(n=>{if(n.nodeName!=='defs')inner.appendChild(n);});svg.appendChild(inner);
@@ -547,18 +547,19 @@ if(L.k==='JP'&&R.bs>=30&&S.length>1){const P0=S.map(s=>s.path),u0=[...used];
  const R2=one();if(R2.bs+extra*3<R.bs*.6)R=R2;else{S.forEach((s,i)=>{s.path=P0[i];});used.clear();u0.forEach(n=>used.add(n));}}
 const fin=build(R.best);DIA.dbg=window.DIADBG?[]:null;DIA.last={from:b0,to:R.bs,ms:R.ms,...diaScore(L,S,fin.X,fin.Y,fin.below,used)};return fin;}
 function drawDia(Q){Q=Q||{L:D[cur],box:$('dia'),lg:$('legend'),db:$('ddir'),meta:$('meta'),rb:$('rare'),sel,showRare,dd:diaDir(),
-open:s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===s.o)?s.o:1-s.o;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});},
+both,open:s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===s.o)?s.o:1-s.o;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});},
 clear:()=>{sel=-1;$('tt').hidden=true;drawDia();}};
 const L=Q.L,c=Q.color||col(L.k),dd=Q.dd;if(!Q.color)document.documentElement.style.setProperty('--line',c);
 const box=Q.box;box.innerHTML='';const lg=Q.lg;lg.innerHTML='';
-const db=Q.db||document.createElement('div');db.innerHTML='';if(Q.db)dirNames(L).forEach((t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',d===dd);b.onclick=()=>{flip=!!d;sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);});
+const db=Q.db||document.createElement('div');db.innerHTML='';if(Q.db){dirNames(L).forEach((t,d)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',!Q.both&&d===dd);b.onclick=()=>{flip=!!d;both=false;sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);});
+ if(L.p.some(p=>p[1]>0)&&L.p.some(p=>p[2]>0)){const b=document.createElement('button');b.textContent='Both directions';b.title='Every stopping pattern on this line, whichever way it runs';b.setAttribute('aria-pressed',!!Q.both);b.onclick=()=>{both=true;flip=false;sel=-1;$('tt').hidden=true;draw();};db.appendChild(b);}}
 let v;if(Q.pool)v=Q.pool;else{const sr=showRare;showRare=true;v=visible(L).v;showRare=sr;}
-const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>L.p[j][1+oF(j)];
+const fw=splitDir(L),oF=j=>fw?(fw(L.p[j])?dd:1-dd):dd,cnt=j=>Q.both?L.p[j][1]+L.p[j][2]:L.p[j][1+oF(j)];
 const pool=v.filter(j=>cnt(j)>0),allN=pool.reduce((s,j)=>s+cnt(j),0),thr=Math.max(3,allN*0.01);
 const also=new Set();if(L.k==='T1'){const op=L.st.indexOf('Olympic Park');pool.forEach(j=>{if(op>=0&&(L.p[j][4]||L.p[j][0]).includes(op))also.add(j);});}if(['SCO','T4'].includes(L.k)){const uses=(j,nm)=>(L.p[j][4]||L.p[j][0]).some(i=>nm.includes(L.st[i]));for(const nm of [['Martin Place']]){const c2=pool.filter(j=>uses(j,nm)).sort((a,b)=>cnt(b)-cnt(a));if(c2.length)also.add(c2[0]);}}
-const regD=j=>{const r=L.p[j][6];return!r||!!r[oF(j)];};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>Q.showRare||regD(j)||j===Q.sel||also.has(j));
+const regD=j=>{const r=L.p[j][6];return!r||(Q.both?!!(r[0]||r[1]):!!r[oF(j)]);};const rareN=pool.filter(j=>!regD(j)&&!also.has(j)).length;const keep=pool.filter(j=>Q.showRare||regD(j)||j===Q.sel||also.has(j));
 const rb=Q.rb||document.createElement('button');rb.hidden=false;rb.disabled=!rareN;rb.style.opacity=rareN?'':'.5';rb.style.cursor=rareN?'':'default';rb.textContent=!rareN?'No rare patterns':(Q.showRare?'Hide ':'Show ')+rareN+' rare pattern'+(rareN>1?'s':'');rb.setAttribute('aria-pressed',Q.showRare&&rareN>0);
-const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,path:fp,stops:new Set(p[0]),sx:p[0].some(x=>x>=1000),n:p[1+o]};}).filter(s=>s.path.length>1);
+const S=keep.map(j=>{const p=L.p[j];let fp=(p[4]||p[0]).filter((x,i,a)=>i===0||x!==a[i-1]);const o=oF(j);if(o)fp=[...fp].reverse();return{j,p,o,one:Q.both&&!(p[1]&&p[2])?(p[1+o]?1:-1):0,path:fp,stops:new Set(p[0]),sx:p[0].some(x=>x>=1000),n:Q.both?p[1]+p[2]:p[1+o]};}).filter(s=>s.path.length>1);
 // leave out stations none of the drawn patterns stop at, so there are no blank gaps
 // (journey diagrams have already left out what they should: a stretch that is another route keeps its stations)
 if(L.k!=='JP'){const st=new Set();S.forEach(s=>s.p[0].forEach(i=>st.add(i)));S.forEach(s=>{s.path=s.path.filter(x=>st.has(x)).filter((x,i,a)=>i===0||x!==a[i-1]);});}
@@ -569,7 +570,7 @@ for(let j=i+2;j<P.length&&j-i<=6;j++){if(P[j]===u)break;if(P[j]!==w)continue;con
 if(!best||mid.length<best.mid.length||(mid.length===best.mid.length&&t.n>best.n))best={mid,n:t.n};break;}}}return best&&best.mid;};
 for(let pass=0;pass<4;pass++){let ch=false;S.forEach(s=>{for(let q=1;q<s.path.length;q++){const u=s.path[q-1],w=s.path[q];
 const mid=thru(s,u,w);if(mid){s.path.splice(q,0,...mid);q+=mid.length;ch=true;}}});if(!ch)break;}}
-Q.meta.textContent=S.length+' stopping patterns in this direction, read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
+Q.meta.textContent=S.length+' stopping patterns '+(Q.both?'in both directions (one-way ones are marked in the list), ':'in this direction, ')+'read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 const CCN=['Central','Town Hall','Wynyard','Circular Quay','St James','Museum'],CCid=CCN.map(n=>L.st.indexOf(n)),CC0=CCid[0];
 // trips that turn round and come back the same way: keep only the leg heading in the chosen direction
@@ -608,7 +609,7 @@ S.forEach(s=>{let P=-1;s.path=s.path.map((n,i)=>{const cp=copies(n);let id=n;
 if(cp.length>1){if(P>=0)id=cp.find(k=>pos[k]>P)??cp[cp.length-1];else{const nx=s.path.slice(i+1).find(z=>copies(z).length===1&&pos[copies(z)[0]]!=null);const Q=nx!=null?pos[copies(nx)[0]]:1e9;id=[...cp].reverse().find(k=>pos[k]<Q)??cp[0];}}
 else if(cp.length===1)id=cp[0];if(pos[id]!=null)P=pos[id];return id;});});}}
 if(S.nCC)Q.meta.textContent=Q.meta.textContent.replace(/^\d+/,S.length)+' '+S.nCC+' trip'+(S.nCC>1?'s that only run':' that only runs')+' round the City Circle '+(S.nCC>1?'are':'is')+' in the Grid view.';
-if(S.nDrop)Q.meta.textContent=S.length+' stopping patterns drawn in this direction, read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
+if(S.nDrop)Q.meta.textContent=S.length+' stopping patterns drawn '+(Q.both?'in both directions, ':'in this direction, ')+'read '+(VERT()?'top to bottom':'left to right')+'. Circles are stops; a plain line runs through without stopping. '+S.nDrop+' short trip'+(S.nDrop>1?'s':'')+' going the other way round the City Circle '+(S.nDrop>1?'are':'is')+' only in the Grid view.'+(rareN&&!Q.showRare?' Rare patterns (ones that never run at least once a week for two weeks in a row) are hidden.':'');
 if(!S.length)return;
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);if(Q.no)S.forEach(s=>s.no=Q.no(s.j));
 const N=S.length;DIA.GAP=10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
@@ -745,7 +746,7 @@ const big=term.has(n);el('text',{class:'stn','data-dn':dn?1:0,'data-y2':y2,x,y,t
 if(VERT())transpose(svg);
 // legend
 (Q.no?[...S].sort((a,b)=>a.no-b.no):S).forEach(s=>{const b=document.createElement('button');b.dataset.j=s.j;if(s.j===Q.sel)b.setAttribute('aria-pressed','true');
-b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span>'+(Q.legend?Q.legend(s.j):'<b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services</small>')+'</span>';
+b.innerHTML='<span class="pill" style="background:'+s.col+'">'+s.no+'</span><span>'+(Q.legend?Q.legend(s.j):'<b>'+L.st[s.ends[0]%1000]+' to '+L.st[s.ends[1]%1000]+'</b><small>Stops at '+s.p[0].length+' of '+new Set(s.path.map(x=>x%1000)).size+' stations · '+s.n.toLocaleString()+' services'+(s.one?' · <b>only '+dirNames(L)[s.one>0?dd:1-dd].replace(/^Towards/,'towards')+'</b>':'')+'</small>')+'</span>';
 b.onmouseenter=()=>setHi(s.j);b.onmouseleave=()=>setHi(null);b.onclick=()=>open(s);lg.appendChild(b);});
 setHi(null);svg.addEventListener('click',e=>{if(e.target===svg&&Q.sel>=0)Q.clear();});}
 
@@ -779,7 +780,7 @@ const niceDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-AU',{weekday:'
 const SK=PG.sk+'-patterns:last';let SAVED=null;try{SAVED=JSON.parse(localStorage.getItem(SK)||'null');}catch(e){}
 const gKey=g=>g.stops.join('>')+'|'+g.path.join('>'),pKey=(L,p)=>p[0].map(x=>L.st[x%1000]).join('>');
 function saveState(){if(!ALL)return;if(tab!=='map')TY[tab]=Math.round(scrollY);const L=D[cur];
-const st={tab,ty:TY,mode,line:L&&L.k,flip,rare:showRare,pages:pageSel,br:L&&L.br?[...brSel].map(i=>L.br[i]&&L.br[i][0]):[],pat:L&&sel>=0&&L.p[sel]?pKey(L,L.p[sel]):null,dir,
+const st={tab,ty:TY,mode,line:L&&L.k,flip,both,rare:showRare,pages:pageSel,br:L&&L.br?[...brSel].map(i=>L.br[i]&&L.br[i][0]):[],pat:L&&sel>=0&&L.p[sel]?pKey(L,L.p[sel]):null,dir,
  inp:[$('jpa').value,$('jpb').value,$('jpln').value,$('jpd').value,$('jpdt').value,$('jpmd').value]};
 if(JR){const q={mode:$('jpmd').value,from:JR.A,to:JR.B,day:JR.day};if(JR.day==='date')q.date=JR.date;if(JR.line)q.line=JR.line;if(JR.onw)q.onward='1';if(JR.onb)q.before='1';st.search=new URLSearchParams(q).toString();
  st.js={stop:JR.stop,skip:JR.skip,all:JR.all,skp:SKP,pick:jsel>=0&&JR.G[jsel]?gKey(JR.G[jsel]):null};}
@@ -1164,7 +1165,7 @@ function busChips(){const L0=D[cur],lab=(MODES.find(x=>x[0]===mode)||['','routes
  if(had){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}}}
 Promise.all(['patterns','buses'].map(n=>fetch('data/'+n+'.json?v='+PG.ver).then(r=>{if(!r.ok)throw new Error(n);return r.json();}))).then(([j,jb])=>{ALL=Object.assign(j,jb);MODES=(ALL.modes||[]).filter(x=>(ALL[x[0]]||[]).length);MK=MODES.map(x=>x[0]).join('');RAILM=new Set(ALL.rail||[]);if(!MODES.length){mapOnly();return;}mode=MODES[0][0];unpackAll();D=ALL[mode].slice();md.innerHTML='';
 if(SAVED&&ALL[SAVED.mode]&&ALL[SAVED.mode].length){mode=SAVED.mode;D=ALL[mode].slice();const i=D.findIndex(L=>L.k===SAVED.line);if(i>=0)cur=i;
-if(SAVED.flip)flip=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
+if(SAVED.flip)flip=true;if(SAVED.both)both=true;showRare=!!SAVED.rare;if(SAVED.pages)Object.assign(pageSel,SAVED.pages);
 const L0=D[cur];if(L0&&L0.br&&SAVED.br)SAVED.br.forEach(n=>{const k=L0.br.findIndex(b=>b[0]===n);if(k>=0)brSel.add(k);});
 if(L0&&SAVED.pat){const k=L0.p.findIndex(p=>pKey(L0,p)===SAVED.pat);if(k>=0){sel=k;dir=SAVED.dir===1?1:0;}}}
 MODES.forEach(([m,lab])=>{if(!(ALL[m]||[]).length)return;const b=document.createElement('button');b.textContent=lab;b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;D=ALL[m].slice();cur=0;BQ='';reset();[...md.children].forEach(c=>c.setAttribute('aria-pressed',c===b));chips();brs();draw();};md.appendChild(b);});

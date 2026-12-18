@@ -62,30 +62,26 @@ jobs:
         run: pip install pandas numpy shapely
       - name: Get the timetable just downloaded
         run: curl -sSfL --retry 3 -o gtfs.zip "https://github.com/${{ github.repository }}/releases/download/latest/gtfs.zip"
-      - name: Build the map
-        run: python3 build_map.py gtfs.zip site/map.html template.html
-      - name: Build the stopping patterns page
-        run: python3 build_patterns.py gtfs.zip site/index.html patterns_template.html
-      # The other states and territories, each in site/<state>/ (Queensland, Victoria, SA, WA, Tasmania, NT).
-      # A state that fails is left out; the NSW site still deploys.
-      - name: Build the other states
-        continue-on-error: true
-        run: ./build_states.sh "https://github.com/${{ github.repository }}/releases/download/latest"
-      - name: Build the combined Australia map
-        continue-on-error: true
-        run: python3 build_combined_map.py site combined_map_template.html
-      - name: Copy the official network maps
+      # The live site from this branch into site/, then the demo site from the demo branch into site/demo/
+      # (PIN-locked; new features go there first). Both use tonight's timetables.
+      - name: Build the live site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build_site.sh site "https://github.com/${{ github.repository }}/releases/download/latest"
+      - name: Build the demo site
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download maps -R ${{ github.repository }} -D site/maps --clobber
-      - name: Build the credits page
-        run: python3 build_credits.py site/credits.html
-      - name: Keep old patterns.html links working
-        run: printf '<!DOCTYPE html><meta charset="utf-8"><title>Stopping patterns</title><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><a href="./">Stopping patterns have moved here</a>\n' > site/patterns.html
-      # typefaces are served from the site itself (no third-party font requests)
-      - name: Copy fonts
-        run: cp -r fonts site/fonts
+        shell: bash
+        run: |
+          # a demo that doesn't build all the way (or isn't locked) is left out entirely
+          set -e
+          trap 'rm -rf site/demo' ERR
+          git fetch --depth 1 origin demo
+          git worktree add /tmp/demo FETCH_HEAD
+          cp gtfs.zip /tmp/demo/
+          (cd /tmp/demo && ./build_site.sh "$GITHUB_WORKSPACE/site/demo" "https://github.com/${{ github.repository }}/releases/download/latest" nomaps)
+          python3 demo_gate.py site/demo
       # The whole site with tonight's timetables as one zip that opens from disk without internet. It goes to the
       # "offline" release (the Download button links there) before the site deploys, so the button always has a file.
       - name: Build the offline download

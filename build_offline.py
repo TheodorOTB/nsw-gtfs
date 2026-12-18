@@ -68,7 +68,8 @@ with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     if os.path.isdir(os.path.join(LEAF, 'images')):
         for f in os.listdir(os.path.join(LEAF, 'images')):
             z.write(os.path.join(LEAF, 'images', f), f'{TOP}/site/assets/leaflet/images/{f}')
-    for d, _, files in os.walk(SITE):
+    for d, dirs, files in os.walk(SITE):
+        if d == SITE and 'demo' in dirs: dirs.remove('demo')  # the PIN-locked demo isn't part of the download
         for f in sorted(files):
             p = os.path.join(d, f); rel = os.path.relpath(p, SITE).replace(os.sep, '/')
             arc = f'{TOP}/site/{rel}'
