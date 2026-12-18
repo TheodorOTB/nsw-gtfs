@@ -59,7 +59,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install tools
-        run: pip install pandas numpy shapely
+        run: pip install pandas numpy shapely pillow
       - name: Get the timetable just downloaded
         run: curl -sSfL --retry 3 -o gtfs.zip "https://github.com/${{ github.repository }}/releases/download/latest/gtfs.zip"
       # The live site from this branch into site/, then the demo site from the demo branch into site/demo/
