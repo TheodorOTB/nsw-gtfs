@@ -2,7 +2,7 @@
 """Write the credits page, the one place every data source and licence is named.
 Usage: python3 build_credits.py site/credits.html"""
 import sys, os, datetime as dt
-from site_regions import STATES, LIVE, CSS as RCSS, JS as RJS
+from site_regions import STATES, LIVE, CSS as RCSS, JS as RJS, top_html
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'site/credits.html'
 
@@ -38,7 +38,6 @@ CREDITS = [
 def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 items = ''.join((f'<a href="{k if k=="nsw" and False else ("index.html" if k=="nsw" else k+"/index.html")}">{n}</a>' if k in LIVE else
                  f'<button type="button" class="soon" data-r="{n}" title="{n}: under construction">{n}</button>') for k, n in STATES)
-items += '<a class="maplink" href="australia.html">Network map</a><a class="credits" href="credits.html" aria-current="page">Credits</a>'
 secs = ''
 for title, rows in CREDITS:
     secs += f'<section><h2>{esc(title)}</h2><dl>'
@@ -67,8 +66,7 @@ dd{{margin:0;font-size:14.5px;line-height:1.45}} dd.lic{{color:var(--muted);font
 @media (max-width:700px){{.cr{{grid-template-columns:1fr}}}}
 .note{{color:var(--muted);font-size:13.5px;margin-top:22px;max-width:75ch}}
 {RCSS}</style></head><body><main>
-<p class="brand"><a href="index.html">Australian Transport Explorer</a></p>
-<nav class="regions" aria-label="State or territory">{items}</nav>
+{top_html("","credits")}<nav class="regions" aria-label="State or territory">{items}</nav>
 <section id="uc" hidden aria-live="polite"><div class="tape"></div><div class="sign"><b>UNDER CONSTRUCTION</b><span id="ucn"></span></div><div class="tape"></div>
 <p>Stopping patterns and timetables for <span id="ucn2"></span> aren't built yet. Choose another state or territory above.</p></section>
 <h1>Credits</h1>

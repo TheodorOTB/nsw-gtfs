@@ -86,6 +86,19 @@ jobs:
       # typefaces are served from the site itself (no third-party font requests)
       - name: Copy fonts
         run: cp -r fonts site/fonts
+      # The whole site with tonight's timetables as one zip that opens from disk without internet. It goes to the
+      # "offline" release (the Download button links there) before the site deploys, so the button always has a file.
+      - name: Build the offline download
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir -p /tmp/leaflet && (cd /tmp/leaflet && npm pack leaflet@1.9.4 >/dev/null && tar xzf leaflet-1.9.4.tgz)
+          python3 build_offline.py site /tmp/offline/australian-transport-explorer.zip /tmp/leaflet/package/dist
+          R=${{ github.repository }}
+          gh release view offline -R $R >/dev/null 2>&1 || gh release create offline -R $R --latest=false --title "Offline copy of the site" --notes "The whole Australian Transport Explorer site with the latest timetables, rebuilt nightly. Unzip it and open 'Open Australian Transport Explorer.html'; no internet needed."
+          gh release upload offline /tmp/offline/australian-transport-explorer.zip --clobber -R $R
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

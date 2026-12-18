@@ -457,7 +457,9 @@ jp=os.path.join(os.path.dirname(OUT) or '.','data','patterns.json')
 json.dump(RES,open(jp,'w'),separators=(',',':'),ensure_ascii=False); log('wrote',jp,round(os.path.getsize(jp)/1e6,1),'MB')
 f=lambda d: f"{d.day} {d.strftime('%B %Y')}"
 VER=dt.datetime.now(dt.timezone.utc).strftime('%Y%m%d%H%M')
+from site_regions import regions_html, CSS as RCSS, JS as RJS
 html=open(TPL).read().replace('__VER__',VER).replace('__RANGE__',f"{f(FEED[0])} to {f(FEED[1])}")
+html=html.replace('__REGIONCSS__',RCSS).replace('__REGIONS__',regions_html('nsw')).replace('__REGIONJS__',RJS)
 from site_assets import externalise
 html=externalise(html,OUT,'nsw-patterns',{'ver':VER},0)
 open(OUT,'w').write(html); log('wrote',OUT)
