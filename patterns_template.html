@@ -351,13 +351,16 @@ let _cx=null;function textW(s,w){_cx=_cx||document.createElement('canvas').getCo
 const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 const diaDir=()=>flip?1:0;
 
-function diaLayout(L,S,BW,LH,lw,SP){
+function diaLayout(L,S,BW,LH,lw,SP,V){
+// V: the choices to make the other way (numbered in the order they come up), tried by untangle()
+let DC=0;const flip=()=>!!(V&&V.has(DC++));
 const DX=DIA.DX,E=new Map(),nb=new Map();
 const addN=(a,b)=>{if(!nb.has(a))nb.set(a,new Set());nb.get(a).add(b);};
 S.forEach(s=>{for(let q=1;q<s.path.length;q++){const a=s.path[q-1],b=s.path[q];const k=ek(a,b);if(!E.has(k)){E.set(k,{t:0,c:0,pts:null});addN(a,b);addN(b,a);}const e=E.get(k);e.t+=s.n;e.c++;}});
 const geo=i=>{const g=L.xy&&L.xy[i%1000];return g?[g[1]*0.92,g[0]]:[0,0];};
 // main line = the busiest pattern, in travel order (cut where a loop comes back on itself)
-let tr=null,bw=-1;S.forEach(s=>{const seen=new Set(),t=[];for(const x of s.path){if(seen.has(x))break;seen.add(x);t.push(x);}let w=0;for(let q=1;q<t.length;q++)w+=E.get(ek(t[q-1],t[q])).t;if(w>bw){bw=w;tr=t;}});
+const TR=S.map(s=>{const seen=new Set(),t=[];for(const x of s.path){if(seen.has(x))break;seen.add(x);t.push(x);}let w=0;for(let q=1;q<t.length;q++)w+=E.get(ek(t[q-1],t[q])).t;return[w,t];}).sort((a,b)=>b[0]-a[0]);
+const tr=(flip()&&TR[1]&&TR[1][1].length>1?TR[1]:TR[0])[1];
 const tv=[geo(tr[tr.length-1])[0]-geo(tr[0])[0],geo(tr[tr.length-1])[1]-geo(tr[0])[1]];
 const LV=BW+LH+30;
 const X={},Y={},LN={},lanes=new Map(),below=new Set(),loopN=new Set();
@@ -409,7 +412,7 @@ const mid=seq.slice(1,-1),m=mid.length,k0=Math.max(LN[a][1],LN[b][1]);
 // a section from the main line to a side row runs on that side row up to where it joins, rather than on a row
 // further out that would cross everything between (Sydenham trains: Redfern, Erskineville ... Sydenham, Wolli Creek)
 {const onRow=(e,f)=>LN[e][1]>0&&LN[f][1]===0;let hi=onRow(b,a)?b:onRow(a,b)?a:null;
- if(m&&hi!=null){const lo=hi===b?a:b,[sh,kh]=LN[hi],x0=Math.min(X[a],X[b]),x1=Math.max(X[a],X[b]);
+ if(m&&hi!=null&&!flip()){const lo=hi===b?a:b,[sh,kh]=LN[hi],x0=Math.min(X[a],X[b]),x1=Math.max(X[a],X[b]);
   const clear=!(lanes.get(lk(sh,kh))||[]).some(([p,q])=>p<x1-DX*.6&&q>x0+DX*.6)&&!Object.keys(X).some(n=>LN[n][0]===sh&&LN[n][1]===kh&&X[n]>x0+.5&&X[n]<x1-.5);
   if(clear){const kk=SPW(ek(lo,hi===b?mid[0]:mid[m-1]),E.get(ek(lo,hi===b?mid[0]:mid[m-1])).c),h=hi===b?1:-1,C=cols(lo,h,sh,kk);
    const f0=h>0?C.cmax+tg(sh,h):C.cmin-tg(sh,h),xe=X[hi]-h*DX*.8;let need=(m-1)*DX;if(h*(xe-f0)<need){stretch(h>0?X[hi]:X[lo],need-h*(xe-f0)+DX*.5);}
@@ -423,7 +426,7 @@ let pfd=0;for(const t of S){const ia=t.path.indexOf(a),ib=t.path.indexOf(b);if(i
 const fixedS=LN[a][1]?LN[a][0]:LN[b][1]?LN[b][0]:0,gs=fixedS||pfd||(m?sideOf(a,mid):1);
 const ka=SPW(ek(a,m?mid[0]:b),E.get(ek(a,m?mid[0]:b)).c),kb=SPW(ek(m?mid[m-1]:a,b),E.get(ek(m?mid[m-1]:a,b)).c);
 const lane=s=>{let k=k0+1;while(!free(s,k,X[a],X[b]))k++;return k;};
-let s=gs,k=lane(gs);if(!fixedS){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
+let s=gs,k=lane(gs);if(!fixedS){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}if(flip()){s=-s;k=lane(s);}}
 const A=cols(a,1,s,ka);let B=cols(b,-1,s,kb);
 const x0=A.cmax+tg(s,1),need=Math.max(0,m-1)*DX+(m?0:DX*.5);let x1=B.cmin-tg(s,-1);
 if(x1-x0<need){stretch(X[b],need-(x1-x0));B=cols(b,-1,s,kb);x1=B.cmin-tg(s,-1);}
@@ -437,21 +440,21 @@ e=E.get(ek(mid[m-1],b));e.pts=[{n:mid[m-1]},{n:b}];e.cn=[cb];}
 const tdir=(p,m0)=>{for(const s of S){const i=s.path.indexOf(p),j=s.path.indexOf(m0);if(i>=0&&j>=0&&Math.abs(i-j)===1)return j>i?1:-1;}return null;};
 function branch(seq){const p=seq[0],mid=seq.slice(1),m=mid.length,[s0,k0]=LN[p],h=tdir(p,mid[0])||hdir(p,mid);
 const extreme=!Object.keys(X).some(n=>sameLane(n,p)&&h*(X[n]-X[p])>.5);
-if(extreme&&free(s0,k0,X[p]+h*DX,X[p]+h*m*DX)){mid.forEach((n,i)=>{X[n]=X[p]+h*(i+1)*DX;Y[n]=Y[p];LN[n]=[s0,k0];});occ(s0,k0,X[p]+h*DX,X[p]+h*m*DX);
+if(extreme&&free(s0,k0,X[p]+h*DX,X[p]+h*m*DX)&&!flip()){mid.forEach((n,i)=>{X[n]=X[p]+h*(i+1)*DX;Y[n]=Y[p];LN[n]=[s0,k0];});occ(s0,k0,X[p]+h*DX,X[p]+h*m*DX);
 E.get(ek(p,mid[0])).pts=[{n:p},{n:mid[0]}];}
 else{const kk=SPW(ek(p,mid[0]),E.get(ek(p,mid[0])).c),gs=k0?s0:sideOf(p,mid);
 const ext=(s)=>{const Xc=X[p]+h*(s<0&&h>0?L72:DX*.5),f=h>0?Xc+span(kk)+tg(s,h):Xc-span(kk)-tg(s,h);return[Math.min(X[p],f+h*(m-1)*DX),Math.max(X[p],f+h*(m-1)*DX)];};
 const lane=s=>{const [u,v]=ext(s);let k=k0+1;while(!free(s,k,u,v))k++;return k;};
 // go on the same side as the other side sections these trains use, so they don't cross the main line twice
 let pf=0;if(!k0)for(const t of S){if(!t.path.includes(p)||!t.path.includes(mid[0]))continue;for(const n of t.path)if(n in Y&&LN[n][1]>0)pf+=Math.sign(Y[n]);}pf=Math.sign(pf);
-let s=pf||gs,k=lane(s);if(!k0&&!pf){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}
+let s=pf||gs,k=lane(s);if(!k0&&!pf){const k2=lane(-gs);if(k2<k){s=-gs;k=k2;}}if(!k0&&flip()){s=-s;k=lane(s);}
 const C=cols(p,h,s,kk);k=lane(s);const f0=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);const y=laneY(s,k,X[p],f0+h*(m-1)*DX,mid,kk),f=h>0?C.cmax+tg(s,h):C.cmin-tg(s,h);
 mid.forEach((n,i)=>{X[n]=f+h*i*DX;Y[n]=y;LN[n]=[s,k];});occ(s,k,Math.min(X[p],X[mid[m-1]]),Math.max(X[p],X[mid[m-1]]));
 const e=E.get(ek(p,mid[0]));e.pts=[{n:p},{n:mid[0]}];e.cn=[{n:p,cx:{x:C.Xc},h,ly:y,w:kk}];useCol(p,h,s,kk);}
 for(let q=1;q<m;q++)E.get(ek(mid[q-1],mid[q])).pts=[{n:mid[q-1]},{n:mid[q]}];}
 const grow=()=>{for(let guard=0;guard<500;guard++){const ss=segs();if(!ss.length)break;// sections between two placed stations go first, shortest span first, so a section inside another's span
 // gets the inner row and they nest instead of crossing
-const sp=q=>q.det?Math.abs(X[q.seq[0]]-X[q.seq[q.seq.length-1]]):0;ss.sort((a,b)=>(b.det-a.det)||(sp(a)-sp(b))||(b.t-a.t));(ss[0].det?detour:branch)(ss[0].seq);}};grow();
+const sp=q=>q.det?Math.abs(X[q.seq[0]]-X[q.seq[q.seq.length-1]]):0;ss.sort((a,b)=>(b.det-a.det)||(sp(a)-sp(b))||(b.t-a.t));let qi=0;if(ss.length>1){if(flip())qi+=1;if(ss.length>2&&flip())qi+=2;}const q0=ss[Math.min(qi,ss.length-1)];(q0.det?detour:branch)(q0.seq);}};grow();
 // pieces not joined to the rest (e.g. a shuttle when rarer links are hidden) get their own row underneath
 for(let piece=1;piece<20;piece++){const rest=S.filter(s=>s.path.every(n=>!placed(n)));if(!rest.length)break;
 const t=rest.reduce((a,b)=>b.n*b.path.length>a.n*a.path.length?b:a).path.filter((n,i,a)=>a.indexOf(n)===i);
@@ -461,7 +464,7 @@ for(let q=1;q<t.length;q++){const e=E.get(ek(t[q-1],t[q]));if(e)e.pts=[{n:t[q-1]
 {const G=new Map();for(const e of E.values())if(e.cn)e.cn.forEach(c=>{const sg=Math.sign(c.ly-Y[c.n]),key=c.n+':'+c.h+':'+sg;if(!G.has(key))G.set(key,[]);G.get(key).push([c,c.w,sg]);});
 for(const g of G.values()){if(g.length<2)continue;g.sort((a,b)=>Math.abs(b[0].ly-Y[b[0].n])-Math.abs(a[0].ly-Y[a[0].n]));let used=0;
 g.forEach(([c,k,sg])=>{c.cx.x=X[c.n]+c.h*((sg<0&&c.h>0?L72:DX*.5)+used);used+=span(k)+DIA.GAP*2.5;});}}
-return{X,Y,E,nb,below,loopN};}
+return{X,Y,E,nb,below,loopN,DC};}
 
 function offsetPoly(P,off){if(!off)return P.map(p=>[p[0],p[1]]);const N=[];for(let i=1;i<P.length;i++){const dx=P[i][0]-P[i-1][0],dy=P[i][1]-P[i-1][1],l=Math.hypot(dx,dy)||1;N.push([dy/l,-dx/l]);}
 return P.map((p,i)=>{let n;if(i===0)n=N[0];else if(i===P.length-1)n=N[N.length-1];else{const a=N[i-1],b=N[i];let m=[a[0]+b[0],a[1]+b[1]];const l=Math.hypot(m[0],m[1]);if(l<1e-6)n=b;else{m=[m[0]/l,m[1]/l];const c=Math.max(.35,m[0]*b[0]+m[1]*b[1]);n=[m[0]/c,m[1]/c];}}return[p[0]+n[0]*off,p[1]+n[1]*off];});}
@@ -479,6 +482,55 @@ return p=>{const f=path(p);for(let i=1;i<f.length;i++)if(pos.has(f[i-1])&&pos.ha
 function dirNames(L){const sp=SPLIT[L.k];if(sp&&splitDir(L))return sp.names;
 if(OUT[L.k])return[OUT[L.k],IN[L.k]];const p=L.p[0][0];return['Towards '+L.st[p[p.length-1]],'Towards '+L.st[p[0]]];}
 
+// Overlaps in a line diagram, scored from the drawn geometry: a line crossing another pattern's line, a line running
+// through a station name, or a line running across a station it doesn't pass through. Lower is better; 0 is clean.
+function diaScore(L,S,X,Y,below,used){const G=DIA.GAP,LW=DIA.LW,segs=[],cell=80,grid=new Map();
+const put=(sg)=>{const x0=Math.floor(Math.min(sg[0],sg[2])/cell),x1=Math.floor(Math.max(sg[0],sg[2])/cell),y0=Math.floor(Math.min(sg[1],sg[3])/cell),y1=Math.floor(Math.max(sg[1],sg[3])/cell);
+ for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const k=a+','+b;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(sg);}};
+S.forEach((s,si)=>{for(let i=1;i<s.line.length;i++){const p=s.line[i-1],q=s.line[i];if(Math.hypot(q[0]-p[0],q[1]-p[1])<.5)continue;const sg=[p[0],p[1],q[0],q[1],si];segs.push(sg);put(sg);}});
+const near=(x0,y0,x1,y1,pad)=>{const out=new Set();for(let a=Math.floor((Math.min(x0,x1)-pad)/cell);a<=Math.floor((Math.max(x0,x1)+pad)/cell);a++)for(let b=Math.floor((Math.min(y0,y1)-pad)/cell);b<=Math.floor((Math.max(y0,y1)+pad)/cell);b++)(grid.get(a+','+b)||[]).forEach(z=>out.add(z));return out;};
+const cr=(a,b)=>{const d=(px,py,qx,qy,rx,ry)=>(qx-px)*(ry-py)-(qy-py)*(rx-px);
+ const d1=d(a[0],a[1],a[2],a[3],b[0],b[1]),d2=d(a[0],a[1],a[2],a[3],b[2],b[3]),d3=d(b[0],b[1],b[2],b[3],a[0],a[1]),d4=d(b[0],b[1],b[2],b[3],a[2],a[3]);return d1*d2<-1e-6&&d3*d4<-1e-6;};
+const sd=(px,py,a)=>{const dx=a[2]-a[0],dy=a[3]-a[1],l=dx*dx+dy*dy;let t=l?((px-a[0])*dx+(py-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy);};
+const dseg=(a,b)=>cr(a,b)?0:Math.min(sd(a[0],a[1],b),sd(a[2],a[3],b),sd(b[0],b[1],a),sd(b[2],b[3],a));
+let cross=0,lab=0,band=0,slant=0;const seen=new Set();
+segs.forEach(a=>{const dx=Math.abs(a[2]-a[0]),dy=Math.abs(a[3]-a[1]);if(dx>3&&dy>3&&Math.hypot(dx,dy)>DIA.R*2.5)slant++;});
+segs.forEach(a=>near(a[0],a[1],a[2],a[3],0).forEach(b=>{if(b[4]<=a[4])return;const k=segs.indexOf(a)+'|'+segs.indexOf(b);if(seen.has(k))return;seen.add(k);if(cr(a,b)){cross++;DIA.dbg&&DIA.dbg.push(['x',(a[0]+a[2])/2,(a[1]+a[3])/2,a[4],b[4]]);}}));
+const term=new Set(S.flatMap(s=>[s.path[0],s.path[s.path.length-1]]));
+[...used].filter(n=>n in X).forEach(n=>{const P=S.filter(s=>s.at[n]).map(s=>s.at[n]);if(!P.length)return;const own=new Set(S.map((s,i)=>s.at[n]?i:-1));
+ // the station's name, as a thick slanted line
+ const dn=below.has(n),x=P.reduce((a,p)=>a+p[0],0)/P.length,y=dn?Math.max(...P.map(p=>p[1]))+G/2+7:Math.min(...P.map(p=>p[1]))-G/2-7,w=textW(L.st[n%1000],term.has(n)?800:400)*12.5/12,u=Math.SQRT1_2;
+ const ln=[x+2*u,y+(dn?2:-2)*u,x+w*u,y+(dn?w:-w)*u];near(ln[0],ln[1],ln[2],ln[3],12).forEach(b=>{if(dseg(ln,b)<LW/2+5){lab++;DIA.dbg&&DIA.dbg.push(['l',x,y,b[4],L.st[n%1000]]);}});
+ // the station's band: lines of patterns that don't pass it mustn't run across it
+ let a=P[0],b=P[0],dm=-1;for(const p of P)for(const q of P){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>dm){dm=d;a=p;b=q;}}
+ const bd=[a[0],a[1],b[0],b[1]];near(bd[0],bd[1],bd[2],bd[3],G).forEach(z=>{if(!own.has(z[4])&&dseg(bd,z)<(G+7)/2+LW/2-1){band++;DIA.dbg&&DIA.dbg.push(['b',x,y,z[4],L.st[n%1000]]);}});});
+let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;segs.forEach(a=>{x0=Math.min(x0,a[0],a[2]);x1=Math.max(x1,a[0],a[2]);y0=Math.min(y0,a[1],a[3]);y1=Math.max(y1,a[1],a[3]);});
+return{cross,lab,band,slant,bad:cross+lab+band+slant,v:cross*10+lab*10+band*8+slant*6+((x1-x0)+(y1-y0))/300};}
+const UNT=new Map();
+function untangle(L,S,build,used){
+const one=()=>{const key=L.k+'#'+S.map(s=>s.j+':'+s.path.join('.')).join('|');
+ let bad=1;const sc=r=>{const z=diaScore(L,S,r.X,r.Y,r.below,used);r.bad=z.bad;return z.v;};
+ if(UNT.has(key))return UNT.get(key);
+ let best=new Set(),R=build(best),bs=sc(R),n=R.DC;bad=R.bad;const t0=performance.now(),b0=bs;
+ // one choice at a time: keep a change when it scores better, then go round again while it keeps helping
+ for(let pass=0;pass<4&&bad;pass++){let better=false;
+  for(let i=0;i<n&&bad&&performance.now()-t0<1200;i++){const V=new Set(best);V.has(i)?V.delete(i):V.add(i);const r=build(V),v=sc(r);n=Math.max(n,r.DC);if(v<bs-1e-6){best=V;bs=v;bad=r.bad;better=true;}}
+  if(!better)break;}
+ // then random nudges (a few choices at once), with a fixed seed so the same diagram always comes out the same
+ let seed=0;for(let i=0;i<key.length;i++)seed=(seed*31+key.charCodeAt(i))|0;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+ while(bad&&n&&performance.now()-t0<1200){const V=new Set(best),c=1+Math.floor(rnd()*3);for(let q=0;q<c;q++){const i=Math.floor(rnd()*n);V.has(i)?V.delete(i):V.add(i);}
+  const r=build(V),v=sc(r);n=Math.max(n,r.DC);if(v<bs-1e-6){best=V;bs=v;bad=r.bad;}}
+ const res={best,b0,bs,ms:Math.round(performance.now()-t0)};UNT.set(key,res);return res;};
+let R=one();const b0=R.b0;
+// a journey search that fans out to many places can still tangle where routes split and meet again (ferries):
+// then each route gets its own copy of the stops after it splits off, so the drawing is a tree that can't cross itself
+if(L.k==='JP'&&R.bs>=30&&S.length>1){const P0=S.map(s=>s.path),u0=[...used];
+ const e0=S[0].path[0]%1000,z0=S[0].path[S[0].path.length-1]%1000,back=!S.every(s=>s.path[0]%1000===e0)&&S.every(s=>s.path[s.path.length-1]%1000===z0);
+ const T=new Map(),cnt={};let extra=0;
+ S.forEach(s=>{const P=back?[...s.path].reverse():s.path;let pre='';const Q=P.map(n=>{pre+='>'+n;if(!T.has(pre)){const st=n%1000,c=cnt[st]=(cnt[st]??-1)+1;if(c)extra++;T.set(pre,c?st+1000*(20+c):n);}return T.get(pre);});s.path=back?Q.reverse():Q;});
+ used.clear();S.forEach(s=>s.path.forEach(n=>used.add(n)));
+ const R2=one();if(R2.bs+extra*3<R.bs*.6)R=R2;else{S.forEach((s,i)=>{s.path=P0[i];});used.clear();u0.forEach(n=>used.add(n));}}
+const fin=build(R.best);DIA.dbg=window.DIADBG?[]:null;DIA.last={from:b0,to:R.bs,ms:R.ms,...diaScore(L,S,fin.X,fin.Y,fin.below,used)};return fin;}
 function drawDia(Q){Q=Q||{L:D[cur],box:$('dia'),lg:$('legend'),db:$('ddir'),meta:$('meta'),rb:$('rare'),sel,showRare,dd:diaDir(),
 open:s=>{if(s.j===sel){sel=-1;$('tt').hidden=true;drawDia();return;}sel=s.j;row=-1;dir=s.p[3].some(t=>t[0]===s.o)?s.o:1-s.o;drawDia();tt();$('tt').scrollIntoView({behavior:'smooth',block:'start'});},
 clear:()=>{sel=-1;$('tt').hidden=true;drawDia();}};
@@ -546,7 +598,8 @@ if(!S.length)return;
 S.sort((a,b)=>b.n-a.n);S.forEach((s,i)=>s.no=i+1);if(Q.no)S.forEach(s=>s.no=Q.no(s.j));
 const N=S.length;DIA.GAP=10;DIA.LW=DIA.GAP-2.5;const BW=N*DIA.GAP;
 const used=new Set(S.flatMap(s=>s.path));const LH=Math.min(150,Math.max(...[...used].map(n=>textW(L.st[n%1000],800)))*.71+14);
-const lwf=n=>textW(L.st[n%1000],800)*.71;let LAY=diaLayout(L,S,BW,LH,lwf,null);
+const lwf=n=>textW(L.st[n%1000],800)*.71;
+const build=V=>{let LAY=diaLayout(L,S,BW,LH,lwf,null,V);
 // fixed row for every pattern: patterns heading to upper branches sit higher
 S.forEach(s=>{const ys=s.path.filter(x=>x in LAY.Y).map(x=>LAY.Y[x]);for(let q=1;q<s.path.length;q++){const e=LAY.E.get(ek(s.path[q-1],s.path[q]));if(e&&e.cn)e.cn.forEach(c=>{ys.push(c.ly,c.ly);});}
 s.key=ys.length?ys.reduce((a,b)=>a+b,0)/ys.length:0;});
@@ -571,7 +624,7 @@ const base=[...S].sort((a,b)=>a.key-b.key||(Q.no?a.no-b.no:b.n-a.n)),byRank=[];
  byRank.push(pick);left.delete(pick);}}byRank.forEach((s,i)=>{s.rank=i;s.off=((N-1)/2-i)*DIA.GAP;s.col=c;});if(Q.colorOf)byRank.forEach(s=>s.col=Q.colorOf(s.j));
 const on=new Map();S.forEach(s=>{for(let q=1;q<s.path.length;q++){const k=ek(s.path[q-1],s.path[q]);if(!on.has(k))on.set(k,[]);if(!on.get(k).includes(s))on.get(k).push(s);}});
 // every gap stays one line wide: side sections and links keep the main line's spacing, empty rows included
-{const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP);}
+{const SP={};let any=false;for(const [k,e] of LAY.E){if(!e.cn)continue;const o=(on.get(k)||[]).map(t=>t.off);SP[k]=o.length?Math.max(...o)-Math.min(...o):0;any=true;}if(any)LAY=diaLayout(L,S,BW,LH,lwf,SP,V);}
 const {X,Y,E,below,loopN}=LAY;
 const laneOf=n=>Y[n]!==0&&!loopN.has(n)?Math.round(Y[n]):null,LR=new Map();
 byRank.forEach(s=>s.path.forEach(n=>{const k=laneOf(n);if(k==null)return;if(!LR.has(k))LR.set(k,[]);if(!LR.get(k).includes(s))LR.get(k).push(s);}));
@@ -591,6 +644,9 @@ if(!s.line.length){s.line.push(...op);s.at[u]=op[0];}
 else{const n=s.line.length,a=s.line[n-1];if(Math.hypot(a[0]-op[0][0],a[1]-op[0][1])<.5)s.line.push(...op.slice(1));
 else{const m=n>1?meet(s.line[n-2],a,op[0],op[1]):null;if(m&&Math.hypot(m[0]-a[0],m[1]-a[1])<60){s.line[n-1]=m;s.at[u]=m;s.line.push(...op.slice(1));}else s.line.push(...op);}}
 if(!(u in s.at))s.at[u]=op[0];s.at[w]=op[op.length-1];}});
+return{X,Y,E,below,loopN,byRank,DC:LAY.DC};};
+// try the layout's choices the other way round until nothing overlaps (or nothing better turns up)
+const {X,Y,E,below,loopN,byRank}=untangle(L,S,build,used);
 const nodes=[...used].filter(n=>n in X);
 // svg size
 // "continues as" tags where patterns start or finish at Central
