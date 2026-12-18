@@ -1,0 +1,25 @@
+name: Fetch NSW symbols and pictograms
+# Downloads Transport for NSW's mode symbols, line badges and pictograms (Open Data Hub, CC BY) into the "symbols"
+# release, as symbols.zip and symbols.json. The site build copies the ones it uses. Runs weekly; they rarely change.
+on:
+  schedule:
+    - cron: '20 15 * * 0'
+  push:
+    paths: [fetch_symbols.py, .github/workflows/symbols.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the symbols
+        run: python3 fetch_symbols.py symbols
+      - name: Publish to the "symbols" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          gh release view symbols -R $R >/dev/null 2>&1 || gh release create symbols -R $R --latest=false --title "NSW symbols and pictograms" --notes "Transport for NSW mode symbols, line badges and pictograms from the Open Data Hub (CC BY), refreshed weekly."
+          gh release upload symbols symbols/symbols.zip symbols/symbols.json --clobber -R $R
