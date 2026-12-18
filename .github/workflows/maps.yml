@@ -1,0 +1,30 @@
+name: Fetch official network maps
+# Downloads the current official network maps (PDFs) from the open-data hubs listed in fetch_maps.py into the
+# "maps" release, with maps.json and index.html. The nightly site build (update.yml) copies them to /maps/.
+on:
+  schedule:
+    - cron: '30 16 * * *'
+  push:
+    paths: [fetch_maps.py, .github/workflows/maps.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the maps
+        run: python3 fetch_maps.py maps "https://github.com/${{ github.repository }}/releases/download/maps/maps.json"
+      - name: Publish to the "maps" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          R=${{ github.repository }}
+          gh release view maps -R $R >/dev/null 2>&1 || gh release create maps -R $R --latest=false --title "Official network maps" --notes "Current network maps from the transport open-data hubs, refreshed nightly. See maps.json and index.html."
+          gh release upload maps maps/* --clobber -R $R
+          # remove maps that are no longer current on the hubs
+          for f in $(gh release view maps -R $R --json assets -q '.assets[].name'); do
+            [ -e "maps/$f" ] || { echo "removing $f"; gh release delete-asset maps "$f" -y -R $R; }
+          done
