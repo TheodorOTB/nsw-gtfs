@@ -23,7 +23,10 @@ jobs:
         run: |
           R=${{ github.repository }}
           gh release view maps -R $R >/dev/null 2>&1 || gh release create maps -R $R --latest=false --title "Official network maps" --notes "Current network maps from the transport open-data hubs, refreshed nightly. See maps.json and index.html."
-          gh release upload maps maps/* --clobber -R $R
+          # one file at a time; if GitHub reports the name as taken (a half-finished earlier upload), delete it and retry
+          for f in maps/*; do
+            gh release upload maps "$f" --clobber -R $R || { gh release delete-asset maps "$(basename "$f")" -y -R $R || true; sleep 2; gh release upload maps "$f" --clobber -R $R; }
+          done
           # remove maps that are no longer current on the hubs
           for f in $(gh release view maps -R $R --json assets -q '.assets[].name'); do
             [ -e "maps/$f" ] || { echo "removing $f"; gh release delete-asset maps "$f" -y -R $R; }
