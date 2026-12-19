@@ -181,6 +181,8 @@ tbody tr:first-child td,tbody tr:last-child td{font-weight:800}
 
 /* state and territory picker: live sections are links, the rest open an under-construction page */
 __REGIONCSS__
+/* a quiet way into the PIN-locked demo, at the very bottom of the home page */
+.demolink{margin:48px 0 0;text-align:right;font-size:11px}.demolink a{color:var(--muted);opacity:.45;text-decoration:none}.demolink a:hover{opacity:1;text-decoration:underline}
 /* every dropdown is drawn like the station lists: a button showing the choice, and the same suggestion list under it */
 .dd{position:relative;display:block;min-width:0}
 .dd>select{display:none!important}
@@ -288,6 +290,7 @@ __REGIONS__<h1>NSW stopping patterns</h1>
 <div class="nmview" id="nmview" hidden><div class="bar"><b id="nmtitle"></b><a id="nmopen" target="_blank" rel="noopener">Open PDF</a></div><iframe id="nmframe" title="Network map"></iframe></div>
 <p class="note">Maps are published by the state transport agency and copied here nightly; they are &copy; their publishers. On a phone, use Open PDF to view a map.</p>
 </div>
+<p class="demolink"><a href="demo/index.html" title="Demo site (PIN needed)">Demo</a></p>
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
